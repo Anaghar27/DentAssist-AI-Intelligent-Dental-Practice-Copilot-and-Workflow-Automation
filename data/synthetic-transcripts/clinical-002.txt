@@ -1,0 +1,4 @@
+Patient: Chief complaint: Irritated gums
+Dentist: Objective: Gingival redness noted at the gumline
+Dentist: Assessment: Localized gingival inflammation
+Dentist: Plan: Review oral hygiene at the next visit

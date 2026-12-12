@@ -1,0 +1,19 @@
+{
+  "subjective": {
+    "chiefComplaint": "Gum bleeding when brushing",
+    "duration": "one week"
+  },
+  "objective": [
+    "Bleeding observed near the lower incisors"
+  ],
+  "assessment": "Source of bleeding is uncertain",
+  "plan": [],
+  "requiresReview": true,
+  "evidence": {
+    "subjective.chiefComplaint": "Gum bleeding when brushing",
+    "subjective.duration": "one week",
+    "assessment": "Source of bleeding is uncertain",
+    "objective.0": "Bleeding observed near the lower incisors"
+  },
+  "requiredWarningCodes": []
+}

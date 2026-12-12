@@ -1,0 +1,3 @@
+Patient: Chief complaint: Tenderness near a filling
+Dentist: Objective: Tooth 30 identified using the Universal system
+Dentist: Plan: Compare findings at follow-up

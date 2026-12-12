@@ -10,6 +10,14 @@ const DEFAULT_MESSAGES: Record<ApiErrorCode, string> = {
   NOT_FOUND: 'The requested resource was not found.',
   METHOD_NOT_ALLOWED: 'This method is not allowed.',
   INTERNAL_ERROR: 'An unexpected error occurred.',
+  CONFLICT: 'This request conflicts with the current resource state.',
+  PAYLOAD_TOO_LARGE: 'The source exceeds the transcript limits.',
+  UNSUPPORTED_MEDIA_TYPE: 'Only UTF-8 TXT sources are supported.',
+  INVALID_SOURCE: 'The source or submitted fields are invalid.',
+  RATE_LIMITED: 'Too many requests. Try again later.',
+  PROVIDER_FAILURE: 'The provider could not complete the request.',
+  UNAVAILABLE: 'The clinical service is unavailable.',
+  TIMEOUT: 'The provider deadline expired.',
 }
 
 const STATUS_BY_CODE: Record<ApiErrorCode, number> = {
@@ -19,6 +27,14 @@ const STATUS_BY_CODE: Record<ApiErrorCode, number> = {
   NOT_FOUND: 404,
   METHOD_NOT_ALLOWED: 405,
   INTERNAL_ERROR: 500,
+  CONFLICT: 409,
+  PAYLOAD_TOO_LARGE: 413,
+  UNSUPPORTED_MEDIA_TYPE: 415,
+  INVALID_SOURCE: 422,
+  RATE_LIMITED: 429,
+  PROVIDER_FAILURE: 502,
+  UNAVAILABLE: 503,
+  TIMEOUT: 504,
 }
 
 /** An error whose code and message are safe to return to the client. */

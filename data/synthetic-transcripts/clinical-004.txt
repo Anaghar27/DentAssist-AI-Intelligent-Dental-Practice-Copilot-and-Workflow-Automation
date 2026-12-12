@@ -1,0 +1,4 @@
+Patient: Chief complaint: Intermittent pressure
+Patient: Duration: two days
+Patient: Duration: two weeks
+Dentist: Plan: Reassess the area at follow-up

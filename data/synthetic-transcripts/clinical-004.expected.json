@@ -1,0 +1,19 @@
+{
+  "subjective": {
+    "chiefComplaint": "Intermittent pressure",
+    "duration": null
+  },
+  "objective": [],
+  "assessment": null,
+  "plan": [
+    "Reassess the area at follow-up"
+  ],
+  "requiresReview": true,
+  "evidence": {
+    "subjective.chiefComplaint": "Intermittent pressure",
+    "plan.0": "Reassess the area at follow-up"
+  },
+  "requiredWarningCodes": [
+    "AMBIGUITY"
+  ]
+}

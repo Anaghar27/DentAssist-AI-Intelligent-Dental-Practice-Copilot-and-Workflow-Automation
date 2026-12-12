@@ -1,0 +1,21 @@
+{
+  "subjective": {
+    "chiefComplaint": "Irritated gums",
+    "duration": null
+  },
+  "objective": [
+    "Gingival redness noted at the gumline"
+  ],
+  "assessment": "Localized gingival inflammation",
+  "plan": [
+    "Review oral hygiene at the next visit"
+  ],
+  "requiresReview": true,
+  "evidence": {
+    "subjective.chiefComplaint": "Irritated gums",
+    "assessment": "Localized gingival inflammation",
+    "objective.0": "Gingival redness noted at the gumline",
+    "plan.0": "Review oral hygiene at the next visit"
+  },
+  "requiredWarningCodes": []
+}

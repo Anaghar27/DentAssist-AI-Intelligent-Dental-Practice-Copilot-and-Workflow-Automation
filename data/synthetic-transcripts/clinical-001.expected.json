@@ -1,0 +1,23 @@
+{
+  "subjective": {
+    "chiefComplaint": "Cold sensitivity",
+    "duration": "three days"
+  },
+  "objective": [
+    "Sensitivity reported around tooth 14"
+  ],
+  "assessment": null,
+  "plan": [
+    "Further evaluation at the next visit"
+  ],
+  "requiresReview": true,
+  "evidence": {
+    "subjective.chiefComplaint": "Cold sensitivity",
+    "subjective.duration": "three days",
+    "objective.0": "Sensitivity reported around tooth 14",
+    "plan.0": "Further evaluation at the next visit"
+  },
+  "requiredWarningCodes": [
+    "AMBIGUITY"
+  ]
+}

@@ -1,0 +1,3 @@
+Patient: Chief complaint: No current complaint
+Dentist: Objective: No tenderness noted
+Dentist: Assessment: No specific assessment beyond the visit observations

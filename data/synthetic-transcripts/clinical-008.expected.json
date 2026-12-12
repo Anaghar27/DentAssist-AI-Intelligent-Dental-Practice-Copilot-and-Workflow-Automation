@@ -1,0 +1,17 @@
+{
+  "subjective": {
+    "chiefComplaint": "No current complaint",
+    "duration": null
+  },
+  "objective": [
+    "No tenderness noted"
+  ],
+  "assessment": null,
+  "plan": [],
+  "requiresReview": true,
+  "evidence": {
+    "subjective.chiefComplaint": "No current complaint",
+    "objective.0": "No tenderness noted"
+  },
+  "requiredWarningCodes": []
+}

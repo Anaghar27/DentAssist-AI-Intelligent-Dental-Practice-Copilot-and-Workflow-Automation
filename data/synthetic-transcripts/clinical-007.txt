@@ -1,0 +1,4 @@
+Patient: Chief complaint: Mild jaw stiffness
+Patient: Duration: this morning
+Dentist: Objective: Opening was observed without a click
+Dentist: Plan: Observe whether stiffness recurs

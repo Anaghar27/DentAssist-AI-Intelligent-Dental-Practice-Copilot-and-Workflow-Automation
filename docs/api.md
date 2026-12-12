@@ -1,6 +1,6 @@
-# API (Milestone 1)
+# API
 
-All endpoints are `GET` and return JSON with `Cache-Control: private, no-store` and an
+Application endpoints return JSON with `Cache-Control: private, no-store` and an
 `X-Request-Id` header.
 
 ## Envelope
@@ -43,6 +43,33 @@ Public. `200 { status: "ok", service: "dentassist-ai", time }`. No database deta
 - `id` must be a UUID (400 otherwise).
 - 200: `PatientSummary`. 404 when the patient is missing **or not visible** (indistinguishable by
   design).
+
+### Clinical document and draft endpoints
+
+All require an active dentist, assistant, or practice administrator session. Documents are clinical
+transcripts only. Completion also requires ownership of the upload. IDs are UUIDs.
+
+| Method and path | Input | Success data |
+| --- | --- | --- |
+| `POST /api/documents/upload-url` | `patientId`, `documentType: "clinical_transcript"`, `filename`, `mimeType: "text/plain"`, `sizeBytes`, SHA-256 hex `checksum` | 201 `{ documentId, uploadUrl, requiredHeaders, expiresInSeconds }` |
+| `POST /api/documents/complete` | `{ documentId }` after signed PUT succeeds | 200 `{ documentId, uploadStatus: "verified", sizeBytes }`. A repeat preserves the bound version. |
+| `GET /api/documents` | `page`, `pageSize`, optional `patientId`, `uploadStatus` | 200 `{ items, pagination }` |
+| `GET /api/documents/:id` | Document ID | 200 safe metadata, including `sourceAvailable` |
+| `GET /api/documents/:id/download-url` | Verified document ID | 200 `{ downloadUrl, expiresInSeconds }` |
+| `POST /api/clinical-notes/generate` | `patientId`, exactly one of `transcript` or `documentId`, `idempotencyKey` | 201 new or 200 replay, with the clinical note detail |
+| `GET /api/clinical-notes` | `page`, `pageSize`, optional `patientId`, `status` | 200 `{ items, pagination }` |
+| `GET /api/clinical-notes/:id` | Clinical note ID | 200 note ID, workflow/patient/document IDs, status/version, `generatedNote`, `requiresReview`, evidence, warnings, source metadata and provider |
+
+Signed URLs expire in 300 seconds. Use the returned headers unchanged for PUT. Mock capability URLs
+return raw bytes or an empty response. The original M1 fixtures have no stored bytes, and their note
+details may have a null structured draft. A successful M2 generation always returns
+`pending_review` and `requiresReview: true`. Source offsets count UTF-16 code units, with an exclusive
+end offset. Unsupported facts are omitted with warnings.
+
+The clinical endpoints use 409 for in-progress or conflicting requests and a failed key cannot
+restart work. Uploads use 413 for size, 415 for file type, and 422 for invalid bodies, text or checksum.
+Provider errors use 502, configuration or storage unavailability 503, and deadline expiry 504.
+Authentication and resource checks keep the existing 401, 403 and 404 behavior.
 
 ### Any other `/api/*`
 404 envelope.

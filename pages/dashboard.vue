@@ -35,8 +35,7 @@ const firstName = computed(() => profile.value?.fullName.split(' ')[0] ?? '')
         Available now
       </h2>
       <p class="mt-1 text-sm text-slate-600">
-        Browse the fictional patient directory. Documentation, insurance and review workflows are
-        planned for later milestones.
+        Browse the fictional patient directory. Clinical staff can create draft notes from synthetic transcripts.
       </p>
       <NuxtLink
         to="/patients"

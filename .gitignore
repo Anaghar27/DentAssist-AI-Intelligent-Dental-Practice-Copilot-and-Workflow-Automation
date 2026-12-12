@@ -28,3 +28,7 @@ npm-debug.log*
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Local browser test artifacts
+playwright-report/
+test-results/

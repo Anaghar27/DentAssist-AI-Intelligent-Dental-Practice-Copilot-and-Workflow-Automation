@@ -1,9 +1,8 @@
-# Architecture (Milestone 1)
+# Architecture
 
 DentAssist AI is a **modular monolith**: one Nuxt 3 application holds the Vue UI and the Nitro
-server API. Supabase provides authentication and PostgreSQL. Later milestones add modules
-(clinical documentation, insurance, review, education, RAG) inside the same deployable rather than
-as separate services.
+server API. Supabase provides authentication and PostgreSQL. Foundation and clinical documentation
+share the same deployable. Future feature modules follow the same architecture.
 
 ```
 Browser (Vue 3 SPA after SSR hydration)
@@ -48,12 +47,12 @@ Supabase local stack: GoTrue (Auth) ─ PostgREST ─ PostgreSQL 17 (+ pgvector,
 | Path | Purpose |
 | --- | --- |
 | `pages/`, `layouts/`, `components/`, `composables/`, `middleware/` | UI |
-| `server/api/` | `health`, `auth/me`, `patients`, `patients/[id]`, catch-all 404 |
+| `server/api/` | Health, staff identity, patients, clinical documents and notes |
 | `server/utils/` | `errors.ts` (envelope), `auth.ts` (session + profile), `permissions.ts`, `patients.ts` |
 | `shared/` | Types (incl. generated `database.ts`), Zod schemas, permission matrix, redirect guard |
 | `supabase/` | `config.jsonc`, migrations, pgTAP tests |
 | `scripts/` | Local-only seed, env writer, secret scanner |
-| `tests/unit`, `tests/integration` | Pure tests; real DB/HTTP tests |
+| `tests/unit`, `tests/integration`, `tests/e2e` | Unit, real DB/HTTP, and Chromium tests |
 
 ## Session handling
 
@@ -65,8 +64,19 @@ Supabase local stack: GoTrue (Auth) ─ PostgREST ─ PostgreSQL 17 (+ pgvector,
   `profiles.is_active` on every query.
 - `/api/auth/me` is the UI's source of truth for identity and role (not client JWT claims).
 
-## What M1 deliberately does not include
+## Clinical source and draft flow
 
-AI providers, RAG retrieval, S3 uploads, clinical generation, insurance processing, review or
-approval mutations, real dashboard metrics, the patient education portal, CI/CD and deployment.
-Their tables exist only as schema foundations (see [database.md](database.md)).
+1. Nitro authenticates the staff member, checks clinical capability and resolves the patient or
+   document through the user-scoped client.
+2. Upload initiation reserves protected metadata, then the storage adapter issues a capability
+   for the generated key. Completion checks actual bytes and binds an immutable object version.
+3. Clinical generation atomically claims the caller's key and request hash before storing pasted
+   text or invoking the provider. Source bytes are revalidated before extraction.
+4. A server-only LangChain or mock provider returns structured output. Nitro validates schema
+   and exact source evidence, then stores the draft and run metadata as one database transition
+   to pending review.
+
+A dedicated PostgreSQL login can execute the single clinical mutation function in the unexposed
+`private` schema. Its actor comes from the verified session. Staff reads continue through user JWTs.
+The writer has no service key or direct table privileges. Storage and AI adapters independently
+default to local mock mode. Insurance, approval, OCR, RAG, and deployment remain outside M2.

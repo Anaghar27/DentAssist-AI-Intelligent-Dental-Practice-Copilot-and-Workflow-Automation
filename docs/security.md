@@ -1,4 +1,4 @@
-# Security (Milestone 1)
+# Security
 
 Scope: a local, synthetic-data portfolio demo. This document describes controls. It is **not** a
 compliance claim (no HIPAA or other regulatory claims are made).
@@ -25,22 +25,22 @@ compliance claim (no HIPAA or other regulatory claims are made).
 | Knowledge sources/chunks, education articles | ✗ | ✗ | ✗ | ✗ (default deny until M5) |
 
 Approval rights (clinical: dentist; insurance: admin staff, practice admin) are future design only.
-**No write grants or write policies exist for `anon` or `authenticated` in M1.** Practice admin is
+**No write grants or write policies exist for `anon` or `authenticated`.** Practice admin is
 not a clinical qualification.
 
 ## Controls
 
 | Control | Implementation |
 | --- | --- |
-| Default deny | RLS on all 12 tables; `alter default privileges` revokes future table/sequence/function privileges from anon/authenticated |
-| Least privilege | anon: nothing. authenticated: SELECT on 9 tables only |
+| Default deny | RLS on all 12 tables. Table and sequence defaults are revoked for anon/authenticated. Explicitly revoke inherited PUBLIC execution for new functions. |
+| Least privilege | anon: nothing. authenticated: SELECT on 9 tables, with column-specific grants for documents |
 | No recursive policies | Profile lookups in policies go through `private.current_staff_role()` (SECURITY DEFINER, owner bypasses RLS) |
-| SECURITY DEFINER hardening | `private` schema (not exposed by the Data API), `set search_path = ''`, fully qualified names, no parameters (reads only the caller's row), EXECUTE revoked from PUBLIC/anon |
+| SECURITY DEFINER hardening | `private` schema (not exposed by the Data API), `set search_path = ''`, fully qualified names and explicit restricted execution grants |
 | Disabled accounts | `is_active = false` immediately removes all row access (RLS checks it on every query); API returns 403; UI signs the session out |
 | Role changes | Effective immediately for existing sessions (no role claims in JWTs) |
 | Escalation | No UPDATE/INSERT grant on profiles, plus a trigger that blocks role/activation/id changes by anon/authenticated |
 | Immutable results / history | Triggers block changes to generated clinical/insurance results and any UPDATE/DELETE on reviews/audit_logs, even for privileged roles |
-| User-scoped DB access | Nitro uses `serverSupabaseClient` (publishable key + caller JWT). The app never configures a privileged key |
+| User-scoped DB access | Nitro reads through `serverSupabaseClient` (caller JWT). The isolated clinical writer uses its own restricted PostgreSQL login |
 | Session cookies | `SameSite=Lax`, `Secure` in production, 8 h max age, PKCE flow |
 | Open redirects | `safeRedirectPath` accepts only same-origin absolute paths |
 | Safe errors | Generic login error. API envelope without internals. Server logs a one-line summary with no tokens or bodies |
@@ -49,7 +49,7 @@ not a clinical qualification.
 
 ## Secrets
 
-- `.env` (gitignored) holds only the public URL, the publishable key and the local demo password.
+- `.env` (gitignored) holds the public URL, publishable key, local demo password, and restricted local writer URL.
   `.env.example` has placeholders only.
 - **Never** set `NUXT_SUPABASE_SECRET_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY` or
   `SUPABASE_SERVICE_KEY` in the app environment: `@nuxtjs/supabase` reads them into server runtime
@@ -73,3 +73,33 @@ not a clinical qualification.
    immediately through RLS.
 4. No rate limiting beyond Supabase Auth's built-in limits, and no CSP header yet (M6 hardening).
 5. Local Supabase uses the CLI's well-known demo JWT secret. Never expose the local stack publicly.
+
+## M2 storage and provider boundaries
+
+The API signs by document ID after checking the active clinical role and resolving the resource
+through RLS. S3 presigned URLs are bearer credentials. They contain the signed object path and
+expire in five minutes. Raw object keys and versions are excluded from staff table grants and API
+metadata. Restrict access to application and proxy logs so these URLs are never logged.
+
+The AWS adapter requires S3 versioning and binds all reads and GET signatures to the exact
+verified VersionId. Actual length, SHA-256, MIME, and UTF-8 are checked at completion and before
+extraction. PUT signs content type, SHA-256 checksum, and SSE-S3. A PUT URL is reusable during its
+window and is not an upload size filter. Large or repeated uploads can incur storage costs.
+
+For an authorized live test, an operator must provision a private versioned demo bucket or prefix
+with Block Public Access, SSE-S3 and HTTPS-only bucket policy. Restrict CORS to the exact demo
+origin with PUT and GET and the returned signed headers. Use a least-privilege server identity
+with `s3:GetBucketVersioning` scoped to the bucket and `s3:PutObject`, `s3:GetObject`, and
+`s3:GetObjectVersion` scoped to the demo prefix. Use the AWS SDK credential chain and an
+authorized account model with OpenAI JSON Schema support. Set the documented `NUXT_*` values
+in server runtime configuration and use a restricted database login over verified TLS for any
+non-loopback database. Live settings fail closed. Do not enable live modes until authorized.
+
+Use a separately authorized operator cleanup task to identify aged pending/rejected sources and
+orphaned object versions. Exclude every verified version referenced in PostgreSQL, including
+noncurrent versions. Never apply an unconditional noncurrent-version expiration rule to this
+prefix. There is no automated cleanup or application-level quota in M2.
+
+OpenAI prompts, raw output and transcript bytes are excluded from logs. Draft facts are accepted
+only with exact, role-matched evidence from the transcript. A quote alone cannot establish clinical
+accuracy. The application preserves missing assessment as null and all drafts require review.

@@ -79,14 +79,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "checksum": string,"created_at": string,"document_type": string,"id": string,"mime_type": string,"object_key": string,"object_version": string | null,"original_filename": string,"patient_id": string,"size_bytes": number,"upload_status": string,"uploaded_by": string,"verified_at": string | null
+                    "checksum": string,"created_at": string,"document_type": string,"id": string,"mime_type": string,"object_key": string,"object_version": string | null,"original_filename": string,"patient_id": string,"size_bytes": number,"storage_mode": string | null,"upload_status": string,"uploaded_by": string,"verified_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "checksum": string,"created_at"?: string,"document_type": string,"id"?: string,"mime_type": string,"object_key": string,"object_version"?: string | null,"original_filename": string,"patient_id": string,"size_bytes": number,"upload_status"?: string,"uploaded_by": string,"verified_at"?: string | null
+                    "checksum": string,"created_at"?: string,"document_type": string,"id"?: string,"mime_type": string,"object_key": string,"object_version"?: string | null,"original_filename": string,"patient_id": string,"size_bytes": number,"storage_mode"?: string | null,"upload_status"?: string,"uploaded_by": string,"verified_at"?: string | null
                   }
                   Update: {
-                    "checksum"?: string,"created_at"?: string,"document_type"?: string,"id"?: string,"mime_type"?: string,"object_key"?: string,"object_version"?: string | null,"original_filename"?: string,"patient_id"?: string,"size_bytes"?: number,"upload_status"?: string,"uploaded_by"?: string,"verified_at"?: string | null
+                    "checksum"?: string,"created_at"?: string,"document_type"?: string,"id"?: string,"mime_type"?: string,"object_key"?: string,"object_version"?: string | null,"original_filename"?: string,"patient_id"?: string,"size_bytes"?: number,"storage_mode"?: string | null,"upload_status"?: string,"uploaded_by"?: string,"verified_at"?: string | null
                   }
                   Relationships: [
                     {

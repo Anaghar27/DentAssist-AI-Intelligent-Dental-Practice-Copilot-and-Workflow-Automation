@@ -46,7 +46,7 @@ export interface NavItem {
 const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Dashboard', to: '/dashboard', capability: 'profile:read_own' },
   { label: 'Patients', to: '/patients', capability: 'patients:read' },
-  { label: 'Clinical documentation', to: null, milestone: 'Planned', capability: 'clinical:read' },
+  { label: 'Clinical documentation', to: '/clinical-notes', capability: 'clinical:read' },
   { label: 'Insurance processing', to: null, milestone: 'Planned', capability: 'insurance:read' },
   { label: 'Audit log', to: null, milestone: 'Planned', capability: 'audit:read' },
 ]

@@ -1,0 +1,4 @@
+Patient: Chief complaint: Cold sensitivity
+Patient: Duration: three days
+Dentist: Objective: Sensitivity reported around tooth 14
+Dentist: Plan: Further evaluation at the next visit

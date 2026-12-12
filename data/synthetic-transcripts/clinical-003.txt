@@ -1,0 +1,3 @@
+Patient: Chief complaint: A rough edge on a tooth
+Patient: Duration: since yesterday
+Dentist: Objective: Small rough enamel edge observed

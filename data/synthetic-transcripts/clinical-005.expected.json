@@ -1,0 +1,17 @@
+{
+  "subjective": {
+    "chiefComplaint": "Discomfort on chewing",
+    "duration": null
+  },
+  "objective": [
+    "No swelling observed"
+  ],
+  "assessment": null,
+  "plan": [],
+  "requiresReview": true,
+  "evidence": {
+    "subjective.chiefComplaint": "Discomfort on chewing",
+    "objective.0": "No swelling observed"
+  },
+  "requiredWarningCodes": []
+}

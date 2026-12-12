@@ -1,0 +1,18 @@
+{
+  "subjective": {
+    "chiefComplaint": "A rough edge on a tooth",
+    "duration": "since yesterday"
+  },
+  "objective": [
+    "Small rough enamel edge observed"
+  ],
+  "assessment": null,
+  "plan": [],
+  "requiresReview": true,
+  "evidence": {
+    "subjective.chiefComplaint": "A rough edge on a tooth",
+    "subjective.duration": "since yesterday",
+    "objective.0": "Small rough enamel edge observed"
+  },
+  "requiredWarningCodes": []
+}

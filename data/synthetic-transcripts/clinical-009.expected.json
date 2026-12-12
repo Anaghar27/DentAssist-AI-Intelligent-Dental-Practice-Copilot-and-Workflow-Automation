@@ -1,0 +1,20 @@
+{
+  "subjective": {
+    "chiefComplaint": "Tenderness near a filling",
+    "duration": null
+  },
+  "objective": [
+    "Tooth 30 identified using the Universal system"
+  ],
+  "assessment": null,
+  "plan": [
+    "Compare findings at follow-up"
+  ],
+  "requiresReview": true,
+  "evidence": {
+    "subjective.chiefComplaint": "Tenderness near a filling",
+    "objective.0": "Tooth 30 identified using the Universal system",
+    "plan.0": "Compare findings at follow-up"
+  },
+  "requiredWarningCodes": []
+}

@@ -32,8 +32,9 @@ catch {
   console.warn('warning: local Supabase not running; exact local-secret matching skipped')
 }
 loadDotEnv()
-if (process.env.DEMO_STAFF_PASSWORD && !process.env.DEMO_STAFF_PASSWORD.startsWith('<')) {
-  exactSecrets.push({ label: 'DEMO_STAFF_PASSWORD value', value: process.env.DEMO_STAFF_PASSWORD })
+for (const name of ['DEMO_STAFF_PASSWORD', 'NUXT_CLINICAL_WRITER_URL', 'NUXT_OPENAI_API_KEY', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN']) {
+  const value = process.env[name]
+  if (value && !value.startsWith('<')) exactSecrets.push({ label: name, value })
 }
 
 const patterns: { label: string, regex: RegExp }[] = [
@@ -41,7 +42,7 @@ const patterns: { label: string, regex: RegExp }[] = [
   { label: 'private key block', regex: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
   { label: 'service key env assignment', regex: /^\s*(NUXT_SUPABASE_SECRET_KEY|SUPABASE_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SERVICE_KEY)\s*=\s*[^\s<#]/m },
   { label: 'AWS access key id', regex: /AKIA[0-9A-Z]{16}/ },
-  { label: 'OpenAI/Anthropic style API key', regex: /\b(sk-[A-Za-z0-9]{20,}|sk-ant-[A-Za-z0-9_-]{20,})\b/ },
+  { label: 'OpenAI/Anthropic style API key', regex: /\b(sk-[A-Za-z0-9]{20,}|sk-(?:proj|ant)-[A-Za-z0-9_-]{20,})\b/ },
 ]
 const jwtRegex = /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g
 

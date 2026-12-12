@@ -22,6 +22,19 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
+  runtimeConfig: {
+    clinicalWriterUrl: '',
+    storageProviderMode: 'mock',
+    awsRegion: '',
+    awsS3Bucket: '',
+    awsS3Prefix: '',
+    aiProviderMode: 'mock',
+    openaiApiKey: '',
+    openaiClinicalModel: '',
+    clinicalDeadlineMs: 30000,
+    clinicalMockScenario: '',
+  },
+
   routeRules: {
     '/api/**': {
       headers: {

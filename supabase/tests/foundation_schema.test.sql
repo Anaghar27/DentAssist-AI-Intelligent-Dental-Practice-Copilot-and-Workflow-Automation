@@ -44,11 +44,16 @@ select is(
   0,
   'authenticated has SELECT only (no INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER)');
 select is(
-  (select array_agg(table_name::text order by table_name) from information_schema.role_table_grants
-    where table_schema = 'public' and grantee = 'authenticated'),
+  (select array_agg(table_name::text order by table_name) from (
+    select table_name from information_schema.role_table_grants
+      where table_schema = 'public' and grantee = 'authenticated'
+    union
+    select table_name from information_schema.role_column_grants
+      where table_schema = 'public' and grantee = 'authenticated'
+  ) as grants),
   array['ai_runs', 'audit_logs', 'clinical_notes', 'documents', 'insurance_records', 'patients',
         'profiles', 'reviews', 'workflows'],
-  'authenticated SELECT is limited to the M1 read tables');
+  'authenticated SELECT is limited to the foundation read tables');
 
 -- 5. No policy grants write commands in M1
 select is(

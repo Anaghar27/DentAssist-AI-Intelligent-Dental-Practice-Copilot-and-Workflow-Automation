@@ -1,0 +1,4 @@
+Patient: Chief complaint: Gum bleeding when brushing
+Patient: Duration: one week
+Clinician: Objective: Bleeding observed near the lower incisors
+Clinician: Assessment: Source of bleeding is uncertain

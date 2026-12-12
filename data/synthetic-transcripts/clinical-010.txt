@@ -1,0 +1,7 @@
+Patient: Chief complaint: Sensitivity with sweets
+Patient: Duration: four days
+Dentist: Objective: No facial swelling seen
+Dentist: Objective: Tenderness was not reproduced during the visit
+Dentist: Assessment: Assessment deferred until further evaluation
+Dentist: Plan: Record symptoms before the next visit
+Dentist: Plan: Ask about timing at follow-up

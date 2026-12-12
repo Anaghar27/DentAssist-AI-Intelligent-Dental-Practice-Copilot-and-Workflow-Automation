@@ -3,6 +3,6 @@
 | Milestone | Status | Evidence |
 | --- | --- | --- |
 | 1 · Foundation, Authentication and Database | Complete and independently verified | [Acceptance criteria and verification results](01.md#independent-acceptance-evidence) |
-| 2 | Not started | [Foundation handoff](01.md#handoff-to-m2) |
+| 2 · Clinical Documentation and AWS S3 | Complete · 11/11 acceptance criteria passed · owner manual review complete | [Implementation and evidence](02.md) |
 
 The Nuxt 3 support decision remains open before public deployment. See [ADR 0001](../decisions/0001-nuxt-3-pin.md).

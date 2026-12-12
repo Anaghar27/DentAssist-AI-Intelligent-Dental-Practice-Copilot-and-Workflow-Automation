@@ -1,4 +1,4 @@
-# Database (Milestone 1)
+# Database
 
 Local Supabase PostgreSQL 17 (`public.ecr.aws/supabase/postgres:17.12.0.006`), pgvector 0.8.2.
 
@@ -8,6 +8,7 @@ Local Supabase PostgreSQL 17 (`public.ecr.aws/supabase/postgres:17.12.0.006`), p
 | --- | --- | --- |
 | `20261212000100` | `foundation_schema.sql` | `vector` extension (schema `extensions`), `private` schema, 12 tables, constraints, indexes, `updated_at` triggers |
 | `20261212000200` | `foundation_security.sql` | default privileges, explicit grants, helper functions, RLS policies, guard triggers |
+| `20261212000300` | `clinical_storage.sql` | Managed source metadata and immutable version guard, restricted document column grants, controlled clinical writer |
 
 Migrations are additive and ordered. Never edit an applied migration. Verify locally with
 `npm run db:reset` (local Docker database only).
@@ -21,7 +22,7 @@ Enumerations are `text` + `CHECK`. Staff FKs reference `profiles(id)`.
 | --- | --- | --- |
 | `profiles` | Staff, 1:1 with `auth.users` (cascade from auth user) | role ∈ dentist, assistant, admin_staff, practice_admin; `is_active` |
 | `patients` | Fictional patients | `patient_code` unique, `^DEMO-P[0-9]{3,6}$`; `is_synthetic` must be true; age_group ∈ child, teen, adult, senior |
-| `documents` | Source documents (storage arrives later) | type ∈ clinical_transcript, insurance_pdf; `object_key` unique; `size_bytes ≥ 0`; SHA-256 checksum; status ∈ pending, verified, rejected; `verified_at` iff verified |
+| `documents` | Source documents, with versioned storage for M2 clinical transcripts | type ∈ clinical_transcript, insurance_pdf; `object_key` unique; `size_bytes ≥ 0`; SHA-256 checksum; status ∈ pending, verified, rejected; `verified_at` iff verified |
 | `workflows` | One processing run | type ∈ clinical, insurance; 7 states; `version ≥ 1`; `attempt_count ≥ 0`; unique `(created_by, workflow_type, idempotency_key)`; **composite FK `(document_id, patient_id, document_type)`** to documents, where `document_type` is a generated column derived from `workflow_type` |
 | `clinical_notes` | Clinical result (1:0..1) | `workflow_id` unique; composite FK `(workflow_id, 'clinical')` → `workflows(id, workflow_type)` |
 | `insurance_records` | Insurance result (1:0..1) | same pattern with `'insurance'` |
@@ -30,7 +31,7 @@ Enumerations are `text` + `CHECK`. Staff FKs reference `profiles(id)`.
 | `knowledge_chunks` | RAG chunks (M5) | `embedding extensions.vector(1536)`; unique `(source_id, chunk_index)` and `(source_id, checksum)`; embedding/model both null or both set |
 | `education_articles` | Patient education (M5) | slug unique; 5 states; `version ≥ 1`; published requires content, publisher and timestamp |
 | `audit_logs` | Audit trail | `resource_id uuid`; metadata JSON object; **append-only**; no source contents or secrets |
-| `ai_runs` | Model telemetry (later) | links to at most one of workflow/article; non-negative latency and tokens |
+| `ai_runs` | Model telemetry | links to at most one of workflow/article; non-negative latency and tokens |
 
 ### Allowed states
 
@@ -38,7 +39,7 @@ Enumerations are `text` + `CHECK`. Staff FKs reference `profiles(id)`.
 - Document: pending, verified, rejected
 - Article: draft, pending_review, approved, rejected, published
 
-No M1 API changes any state.
+M2 controls document verification and draft generation. Approval, revision, and insurance state changes remain out of scope.
 
 ### Deletion behaviour
 
@@ -59,7 +60,8 @@ See [security.md](security.md) for the full matrix. Summary:
 
 - `anon`: no privileges on any table.
 - `authenticated`: `SELECT` only, on profiles, patients, documents, workflows, clinical_notes,
-  insurance_records, reviews, audit_logs and ai_runs. Rows are filtered by RLS. No grants on
+  insurance_records, reviews, audit_logs and ai_runs. Document grants are column-specific and omit
+  storage key and version. Rows are filtered by RLS. No grants on
   knowledge_* or education_articles.
 - Helper functions live in schema `private` (not exposed by the Data API):
   `private.current_staff_role()` (SECURITY DEFINER, `search_path = ''`, reads only the caller's own
@@ -90,3 +92,21 @@ See [security.md](security.md) for the full matrix. Summary:
 ## Types
 
 `shared/types/database.ts` is generated (`npm run db:types`) and excluded from lint.
+
+## Clinical write boundary and recovery
+
+`private.clinical_write(uuid,text,jsonb)` is a SECURITY DEFINER function with an empty search
+path. Only the dedicated clinical writer role receives execution privileges. Its separate login
+has no direct table privileges. `npm run env:clinical` provisions the login from the disposable
+local database credentials and writes only the restricted URL to `.env`.
+
+The claim transaction serializes each actor/idempotency key with an advisory transaction lock.
+The existing unique key remains the database constraint. A claim reserves pasted-source metadata
+and advances the submitted workflow to processing. Atomic success inserts the immutable note,
+completes the AI run, and advances the workflow to pending review. Failure updates the workflow
+and any started AI run without inserting a note.
+
+Processing claims older than five minutes are marked failed on replay by the original active
+caller. A failed or mismatched key cannot be reused. Start a new generation with a new key.
+If the database was unavailable during failure persistence, a later same-key replay is the
+recovery path. M2 has no background reaper or revision operation.

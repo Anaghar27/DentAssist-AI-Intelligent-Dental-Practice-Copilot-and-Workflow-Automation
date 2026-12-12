@@ -4,9 +4,9 @@ A portfolio demonstration of a dental-practice workflow copilot for a single fic
 **All data is synthetic.** This is not a clinical product, not a medical device and makes no
 regulatory (including HIPAA) compliance claims. Never enter real patient information.
 
-**Current status: Milestone 1 is complete and verified.** See the
-[milestone tracker](docs/milestones/README.md) and
-[Milestone 1 acceptance evidence](docs/milestones/01.md).
+**Current status: Milestone 1 is verified. Milestone 2 is complete with 11/11 acceptance criteria passed and a manual review by the project owner.**
+See the [milestone tracker](docs/milestones/README.md), [Milestone 1 evidence](docs/milestones/01.md),
+and the [Milestone 2 handoff](docs/milestones/02.md).
 
 ## Stack
 
@@ -16,7 +16,7 @@ regulatory (including HIPAA) compliance claims. Never enter real patient informa
 | Auth | Supabase Auth (email/password, public sign-up disabled) via `@nuxtjs/supabase` 2.1.0 |
 | Database | PostgreSQL 17 (local Supabase), Row Level Security, pgvector 0.8 |
 | Validation | Zod 4 |
-| Quality | ESLint 9 (`@nuxt/eslint`), vue-tsc, Vitest 5, pgTAP |
+| Quality | ESLint 10 (`@nuxt/eslint`), vue-tsc, Vitest 5, pgTAP |
 
 > **Release blocker:** Nuxt 3 reached end of life on 31 July 2026 and has published advisories that
 > are fixed only in Nuxt 4. The project intentionally stays on Nuxt 3 per the agreed plan. See
@@ -38,8 +38,9 @@ No hosted Supabase project or cloud credentials are needed.
 npm ci                      # installs exact lockfile versions; runs `nuxt prepare`
 npm run db:start            # supabase start: local Postgres/Auth/REST in Docker, applies migrations
 npm run env:local           # writes .env (gitignored): public URL, publishable key, demo password
+npm run env:clinical        # adds a restricted local PostgreSQL writer for clinical operations
 npm run db:seed             # fictional staff accounts, 20 fictional patients, test fixtures
-npm run dev                 # http://localhost:3000
+NUXT_STORAGE_PROVIDER_MODE=mock NUXT_AI_PROVIDER_MODE=mock npm run dev
 ```
 
 Sign in at `/login` with any demo account below. The password is the `DEMO_STAFF_PASSWORD` value
@@ -55,7 +56,21 @@ re-run `npm run db:seed`).
 | `inactive.dentist@dentassist.test` | inactive (test fixture, cannot access anything) |
 | `no.profile@dentassist.test` | auth user without staff profile (test fixture) |
 
-To start over: `npm run db:reset && npm run db:seed` (local database only).
+Open [the local app](http://127.0.0.1:3000) and sign in as a dentist, assistant, or practice
+administrator. In **Clinical documentation → New clinical draft**, choose a fictional patient and
+sample, paste a synthetic transcript, or upload a UTF-8 TXT file. The saved draft shows the verified
+source, SOAP fields, evidence, and warnings. Drafts stay pending review in Milestone 2.
+The command above uses mock storage and AI even if your local environment has live settings.
+
+To reset a disposable local demo database, run `npm run db:reset && npm run env:clinical && npm run db:seed`.
+Mock source bytes live in process memory and are lost when that server stops. Reset and reseed to clear
+stale mock metadata in a disposable demo database. The verified live path uses a private, versioned
+S3 bucket and OpenAI. See [security.md](docs/security.md) for authorized live setup and the
+[Milestone 2 handoff](docs/milestones/02.md#final-configuration-and-live-verification) for live evidence.
+The gitignored `.env` has commented live-provider settings from `.env.example`. Fill those in locally
+when approved. Rerunning `npm run env:local` preserves provider settings and the clinical writer URL.
+For an existing local M1 stack, run `supabase migration up` and then `npm run env:clinical` to
+apply M2 and provision the writer without resetting the database.
 
 ## Scripts
 
@@ -66,22 +81,30 @@ To start over: `npm run db:reset && npm run db:seed` (local database only).
 | `typecheck` | `nuxt typecheck` (vue-tsc) |
 | `test` | Unit tests (pure functions, no network) |
 | `test:integration` | **Real** RLS and HTTP API tests against local Supabase and the production build (run `build` and `db:start` first) |
-| `test:e2e` | Deferred to Milestone 6 (exits 1 with a message) |
+| `test:e2e` | Playwright Chromium against the production build, real local Supabase, and mock providers |
+| `eval:clinical` | Compare mock SOAP and evidence to independent synthetic ground truth |
 | `db:start`, `db:stop`, `db:status` | Local Supabase stack |
 | `db:reset` | Recreate the local database from migrations (local only) |
 | `db:seed` | Idempotent fictional data and fixtures (refuses non-local URLs) |
 | `db:test` | pgTAP schema/security structure tests (`supabase test db`) |
 | `db:types` | Regenerate `shared/types/database.ts` from the local schema |
-| `env:local` | Write `.env` from `supabase status` (public values only) |
+| `env:local`, `env:clinical` | Generate public Supabase config and demo password, then add the restricted local writer |
 | `check:secrets` | Scan repository files and the built client bundle for secrets |
 
 Full verification sequence:
 
 ```bash
 npm ci && npm run lint && npm run typecheck && npm test && npm run build
-npm run db:reset && npm run db:seed && npm run test:integration && npm run db:test
-npm run check:secrets
+npm run db:reset && npm run env:clinical && npm run db:seed
+npm run test:integration && npm run db:test
+npm run eval:clinical && npm run check:secrets
+npx playwright install chromium
+npm run test:e2e
 ```
+
+Browser and integration tests each start a production server, seed fixtures, and provision a restricted
+writer against the local stack. Run them on separate disposable stacks if sequential suites reach the
+local Auth sign-in rate limit. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an installed Chromium binary.
 
 ## Documentation
 

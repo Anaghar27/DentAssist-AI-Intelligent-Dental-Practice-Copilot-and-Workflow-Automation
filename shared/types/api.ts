@@ -5,6 +5,14 @@ export type ApiErrorCode
     | 'NOT_FOUND'
     | 'METHOD_NOT_ALLOWED'
     | 'INTERNAL_ERROR'
+    | 'CONFLICT'
+    | 'PAYLOAD_TOO_LARGE'
+    | 'UNSUPPORTED_MEDIA_TYPE'
+    | 'INVALID_SOURCE'
+    | 'RATE_LIMITED'
+    | 'PROVIDER_FAILURE'
+    | 'UNAVAILABLE'
+    | 'TIMEOUT'
 
 export interface ApiSuccess<T> {
   success: true

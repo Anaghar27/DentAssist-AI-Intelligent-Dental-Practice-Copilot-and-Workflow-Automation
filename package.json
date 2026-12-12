@@ -18,7 +18,9 @@
     "test": "vitest run --config vitest.config.ts",
     "test:watch": "vitest --config vitest.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "test:e2e": "echo \"Browser end-to-end suite is deferred to Milestone 6 (see docs/milestones/01.md).\" && exit 1",
+    "test:e2e": "playwright test",
+    "eval:clinical": "tsx scripts/evaluate-clinical.ts",
+    "env:clinical": "tsx scripts/write-clinical-env.ts",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:status": "supabase status",
@@ -30,11 +32,16 @@
     "check:secrets": "tsx scripts/check-secrets.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1189.0",
+    "@aws-sdk/s3-request-presigner": "3.1189.0",
+    "@langchain/core": "1.5.4",
+    "@langchain/openai": "1.8.8",
     "@nuxtjs/supabase": "2.1.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.0",
     "h3": "1.15.11",
     "nuxt": "3.21.11",
+    "pg": "8.23.1",
     "vue": "3.5.47",
     "vue-router": "4.6.5",
     "zod": "4.6.7"
@@ -42,12 +49,19 @@
   "devDependencies": {
     "@nuxt/eslint": "1.17.0",
     "@nuxtjs/tailwindcss": "6.14.0",
+    "@playwright/test": "1.66.0",
     "@types/node": "24.19.5",
-    "eslint": "9.39.5",
+    "@types/pg": "8.23.1",
+    "eslint": "10.17.0",
     "tailwindcss": "3.4.19",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
     "vitest": "5.1.2",
     "vue-tsc": "3.4.1"
+  },
+  "overrides": {
+    "@nuxt/nitro-server@3.21.11": {
+      "nitropack": "2.13.6"
+    }
   }
 }

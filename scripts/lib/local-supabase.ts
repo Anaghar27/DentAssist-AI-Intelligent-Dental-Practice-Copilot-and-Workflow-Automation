@@ -9,6 +9,7 @@ import { resolve } from 'node:path'
 
 export interface LocalSupabase {
   apiUrl: string
+  databaseUrl?: string
   publishableKey: string
   /** Privileged key: setup/fixtures only. Never pass to application code. */
   secretKey: string
@@ -48,7 +49,7 @@ export function getLocalSupabase(): LocalSupabase {
     throw new Error('`supabase status` did not report API_URL and keys. Is the local stack healthy?')
   }
   assertLoopbackUrl(apiUrl)
-  return { apiUrl, publishableKey, secretKey }
+  return { apiUrl, databaseUrl: status.DB_URL, publishableKey, secretKey }
 }
 
 /** Load ./.env into process.env (without overriding existing variables). */

@@ -93,7 +93,7 @@ useHead(() => ({ title: `${patient.value?.displayName ?? 'Patient'} | DentAssist
           </div>
         </dl>
         <p class="mt-6 text-sm text-slate-500">
-          Clinical and insurance documents for this patient will appear here in later milestones.
+          Clinical staff can filter draft notes by patient in Clinical documentation.
         </p>
       </article>
     </div>

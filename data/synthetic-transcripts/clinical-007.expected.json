@@ -1,0 +1,21 @@
+{
+  "subjective": {
+    "chiefComplaint": "Mild jaw stiffness",
+    "duration": "this morning"
+  },
+  "objective": [
+    "Opening was observed without a click"
+  ],
+  "assessment": null,
+  "plan": [
+    "Observe whether stiffness recurs"
+  ],
+  "requiresReview": true,
+  "evidence": {
+    "subjective.chiefComplaint": "Mild jaw stiffness",
+    "subjective.duration": "this morning",
+    "objective.0": "Opening was observed without a click",
+    "plan.0": "Observe whether stiffness recurs"
+  },
+  "requiredWarningCodes": []
+}

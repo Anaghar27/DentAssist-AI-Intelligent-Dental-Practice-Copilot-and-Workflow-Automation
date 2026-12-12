@@ -1,0 +1,25 @@
+{
+  "subjective": {
+    "chiefComplaint": "Sensitivity with sweets",
+    "duration": "four days"
+  },
+  "objective": [
+    "No facial swelling seen",
+    "Tenderness was not reproduced during the visit"
+  ],
+  "assessment": null,
+  "plan": [
+    "Record symptoms before the next visit",
+    "Ask about timing at follow-up"
+  ],
+  "requiresReview": true,
+  "evidence": {
+    "subjective.chiefComplaint": "Sensitivity with sweets",
+    "subjective.duration": "four days",
+    "objective.0": "No facial swelling seen",
+    "objective.1": "Tenderness was not reproduced during the visit",
+    "plan.0": "Record symptoms before the next visit",
+    "plan.1": "Ask about timing at follow-up"
+  },
+  "requiredWarningCodes": []
+}

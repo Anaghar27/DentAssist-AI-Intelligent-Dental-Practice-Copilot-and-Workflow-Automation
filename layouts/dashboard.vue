@@ -1,0 +1,122 @@
+<script setup lang="ts">
+import { navigationFor } from '#shared/permissions'
+import { ROLE_LABELS } from '#shared/types/roles'
+
+const supabase = useSupabaseClient()
+const { profile, clear } = useStaffProfile()
+const mobileOpen = ref(false)
+const signingOut = ref(false)
+
+const navItems = computed(() => (profile.value ? navigationFor(profile.value.role) : []))
+const roleLabel = computed(() => (profile.value ? ROLE_LABELS[profile.value.role] : ''))
+
+async function signOut() {
+  signingOut.value = true
+  try {
+    await supabase.auth.signOut()
+  }
+  finally {
+    clear()
+    signingOut.value = false
+    await navigateTo('/login')
+  }
+}
+
+const route = useRoute()
+watch(() => route.fullPath, () => {
+  mobileOpen.value = false
+})
+</script>
+
+<template>
+  <div class="min-h-screen md:flex">
+    <!-- Mobile top bar -->
+    <header class="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
+      <CommonAppBrand />
+      <button
+        type="button"
+        class="rounded-md p-2 text-slate-700 hover:bg-slate-100"
+        :aria-expanded="mobileOpen ? 'true' : 'false'"
+        aria-controls="staff-sidebar"
+        data-testid="mobile-nav-toggle"
+        @click="mobileOpen = !mobileOpen"
+      >
+        <span class="sr-only">{{ mobileOpen ? 'Close navigation' : 'Open navigation' }}</span>
+        <svg
+          class="h-6 w-6"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path
+            v-if="!mobileOpen"
+            d="M4 6h16M4 12h16M4 18h16"
+          />
+          <path
+            v-else
+            d="M6 6l12 12M18 6L6 18"
+          />
+        </svg>
+      </button>
+    </header>
+
+    <!-- Mobile overlay -->
+    <div
+      v-if="mobileOpen"
+      class="fixed inset-0 z-30 bg-slate-900/40 md:hidden"
+      aria-hidden="true"
+      @click="mobileOpen = false"
+    />
+
+    <!-- Sidebar -->
+    <aside
+      id="staff-sidebar"
+      class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform md:static md:translate-x-0"
+      :class="mobileOpen ? 'translate-x-0' : '-translate-x-full'"
+    >
+      <div class="hidden px-4 py-4 md:block">
+        <CommonAppBrand />
+      </div>
+      <div class="flex-1 overflow-y-auto px-3 py-4 md:py-0">
+        <DashboardSidebarNav
+          :items="navItems"
+          @navigate="mobileOpen = false"
+        />
+      </div>
+      <div class="border-t border-slate-200 p-4">
+        <div
+          v-if="profile"
+          class="mb-3"
+          data-testid="current-user"
+        >
+          <p class="truncate text-sm font-semibold text-slate-900">
+            {{ profile.fullName }}
+          </p>
+          <p class="text-xs text-slate-500">
+            {{ roleLabel }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          :disabled="signingOut"
+          data-testid="logout"
+          @click="signOut"
+        >
+          {{ signingOut ? 'Signing out…' : 'Sign out' }}
+        </button>
+      </div>
+    </aside>
+
+    <div class="flex min-w-0 flex-1 flex-col">
+      <div class="px-4 pt-4 md:px-8 md:pt-6">
+        <CommonSyntheticDataNotice compact />
+      </div>
+      <main class="flex-1 px-4 py-6 md:px-8">
+        <slot />
+      </main>
+    </div>
+  </div>
+</template>

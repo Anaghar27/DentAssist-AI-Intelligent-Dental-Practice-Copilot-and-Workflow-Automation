@@ -1,0 +1,105 @@
+import { randomUUID } from 'node:crypto'
+import type { H3Event } from 'h3'
+import { ZodError } from 'zod'
+import type { ApiErrorCode, ApiFailure, ApiSuccess } from '../../shared/types/api'
+
+const DEFAULT_MESSAGES: Record<ApiErrorCode, string> = {
+  BAD_REQUEST: 'The request is invalid.',
+  UNAUTHENTICATED: 'Authentication is required.',
+  FORBIDDEN: 'You do not have access to this resource.',
+  NOT_FOUND: 'The requested resource was not found.',
+  METHOD_NOT_ALLOWED: 'This method is not allowed.',
+  INTERNAL_ERROR: 'An unexpected error occurred.',
+}
+
+const STATUS_BY_CODE: Record<ApiErrorCode, number> = {
+  BAD_REQUEST: 400,
+  UNAUTHENTICATED: 401,
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+  METHOD_NOT_ALLOWED: 405,
+  INTERNAL_ERROR: 500,
+}
+
+/** An error whose code and message are safe to return to the client. */
+export class ApiError extends Error {
+  readonly code: ApiErrorCode
+  readonly status: number
+
+  constructor(code: ApiErrorCode, message?: string) {
+    super(message ?? DEFAULT_MESSAGES[code])
+    this.name = 'ApiError'
+    this.code = code
+    this.status = STATUS_BY_CODE[code]
+  }
+}
+
+export const badRequest = (message?: string) => new ApiError('BAD_REQUEST', message)
+export const unauthenticated = (message?: string) => new ApiError('UNAUTHENTICATED', message)
+export const forbidden = (message?: string) => new ApiError('FORBIDDEN', message)
+export const notFound = (message?: string) => new ApiError('NOT_FOUND', message)
+export const internalError = () => new ApiError('INTERNAL_ERROR')
+
+/** Summarize a Zod error without echoing user input back. */
+export function describeValidationError(error: ZodError): string {
+  const fields = [...new Set(error.issues.map(issue => issue.path.join('.') || 'request'))]
+  return `Invalid request parameter(s): ${fields.join(', ')}.`
+}
+
+/** Map any thrown value to a safe status + envelope. Never leaks stack traces or DB internals. */
+export function toErrorResponse(error: unknown, requestId: string): { status: number, body: ApiFailure } {
+  let apiError: ApiError
+  if (error instanceof ApiError) {
+    apiError = error
+  }
+  else if (error instanceof ZodError) {
+    apiError = badRequest(describeValidationError(error))
+  }
+  else {
+    apiError = internalError()
+  }
+  return {
+    status: apiError.status,
+    body: {
+      success: false,
+      error: { code: apiError.code, message: apiError.message },
+      requestId,
+    },
+  }
+}
+
+export function getRequestId(event: H3Event): string {
+  const context = event.context as { requestId?: string }
+  context.requestId ??= randomUUID()
+  return context.requestId
+}
+
+function logUnexpected(error: unknown, requestId: string, path: string) {
+  // Log only a non-sensitive summary: no request bodies, tokens or row contents.
+  const name = error instanceof Error ? error.name : typeof error
+  const code = (error as { code?: unknown } | null)?.code
+  console.error(`[api] unexpected error requestId=${requestId} path=${path} name=${name}${typeof code === 'string' ? ` code=${code}` : ''}`)
+}
+
+/**
+ * Wrap an API handler with the standard response envelope, request ID and no-store caching.
+ */
+export function defineApiHandler<T>(handler: (event: H3Event) => Promise<T> | T) {
+  return defineEventHandler(async (event: H3Event): Promise<ApiSuccess<T> | ApiFailure> => {
+    const requestId = getRequestId(event)
+    setResponseHeaders(event, {
+      'cache-control': 'private, no-store',
+      'x-request-id': requestId,
+    })
+    try {
+      const data = await handler(event)
+      return { success: true, data, requestId }
+    }
+    catch (error) {
+      const { status, body } = toErrorResponse(error, requestId)
+      if (status >= 500) logUnexpected(error, requestId, event.path.split('?')[0] ?? '')
+      setResponseStatus(event, status)
+      return body
+    }
+  })
+}

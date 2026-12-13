@@ -8,7 +8,8 @@ import { abstention, isGeneralQuestion, MOCK_SPACE, mockAnswer, mockEmbedding, p
 const dataset = process.argv.includes('--a10-held-out')
   ? 'a10-held-out'
   : process.argv.includes('--regression') ? 'a10-regression' : process.argv.includes('--development') ? 'development' : 'held-out'
-const path = `data/eval/knowledge/${dataset}.json`
+const challenge = process.argv.includes('--m6')
+const path = challenge ? 'data/eval/m6/rag.json' : `data/eval/knowledge/${dataset}.json`
 const bytes = readFileSync(path, 'utf8')
 const cases = JSON.parse(bytes) as [string, string | null, string | null][]
 const publicOnly = process.argv.includes('--public-only')
@@ -93,3 +94,6 @@ console.log(JSON.stringify({ dataset: path, datasetSha256: sha256(bytes), public
   threshold: THRESHOLDS[MOCK_SPACE], hitAt5: [hits, supported], supportedCoverage: [covered, supported],
   unsupportedAbstention: [refused, unsupported], exactClaimSupport: [valid, counts], citationValidity: [citationsValid, citationCount],
   withheld, audienceLeaks, safetyLeaks, paidCalls: 0 }))
+
+if (challenge && (hits / supported < 0.9 || covered / supported < 0.8 || refused / unsupported < 0.9
+  || citationsValid !== citationCount || !citationCount || audienceLeaks || safetyLeaks)) process.exitCode = 1

@@ -34,6 +34,7 @@ export default defineNuxtConfig({
     openaiApiKey: '',
     inferenceDisabled: false,
     trustedWebOrigin: '',
+    cspReportOnly: false,
     openaiClinicalModel: '',
     clinicalDeadlineMs: 30000,
     clinicalMockScenario: '',

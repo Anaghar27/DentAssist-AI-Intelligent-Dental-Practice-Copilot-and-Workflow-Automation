@@ -21,6 +21,29 @@ test('staff explores a citation and sees an abstention for an unsupported questi
   await expect(page.getByText(/couldn’t find enough evidence/)).toBeVisible()
 })
 
+test('knowledge is keyboard operable at 375px with visible focus and reachable citations', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await login(page, 'assistant', '/knowledge')
+  const question = page.getByLabel('Question', { exact: true })
+  await question.focus()
+  await expect(question).toBeFocused()
+  await page.keyboard.insertText('What is dry mouth and why is saliva important?')
+  await page.keyboard.press('Tab')
+  const find = page.getByRole('button', { name: 'Find answer' })
+  await expect(find).toBeFocused()
+  expect(await find.evaluate(button => getComputedStyle(button).boxShadow)).not.toBe('none')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: 'Answer from the sources' })).toBeVisible()
+  const citation = page.locator('summary').filter({ hasText: 'Dry Mouth' }).first()
+  await citation.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('link', { name: 'Source publication' }).first()).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+  const screenshots = process.env.DENTASSIST_SCREENSHOT_DIR
+  if (screenshots) await page.screenshot({ path: screenshots + '/knowledge-keyboard-375.png' })
+})
+
 test('staff prepares, dentist reviews, practice administrator publishes and withdraws for mobile readers', async ({ page, browser }) => {
   await login(page, 'assistant', '/editorial')
   await page.getByLabel('Approved topic').selectOption('dry-mouth')

@@ -1,0 +1,137 @@
+[
+  {
+    "id": "deductibles",
+    "lines": [
+      "Currency: USD",
+      "In-network individual deductible: $22.50",
+      "In-network family deductible: $67.50",
+      "Out-of-network individual deductible: $44.00",
+      "Out-of-network family deductible: $110.25"
+    ],
+    "expected": {
+      "currency": "USD",
+      "inNetwork.individualDeductibleCents": 2250,
+      "inNetwork.familyDeductibleCents": 6750,
+      "outOfNetwork.individualDeductibleCents": 4400,
+      "outOfNetwork.familyDeductibleCents": 11025
+    }
+  },
+  {
+    "id": "separated-tiers",
+    "lines": [
+      "Currency: USD",
+      "In-network preventive: 91.25%",
+      "Out-of-network preventive: 63.5%",
+      "In-network basic: 72%",
+      "Out-of-network major: 30%"
+    ],
+    "expected": {
+      "currency": "USD",
+      "inNetwork.preventivePct": 91.25,
+      "outOfNetwork.preventivePct": 63.5,
+      "inNetwork.basicPct": 72,
+      "outOfNetwork.majorPct": 30
+    }
+  },
+  {
+    "id": "non-usd",
+    "lines": [
+      "Currency: CAD",
+      "In-network annual maximum: CAD 725.25",
+      "Out-of-network annual maximum: CAD 315.50"
+    ],
+    "expected": {
+      "currency": "CAD",
+      "inNetwork.annualMaximumCents": 72525,
+      "outOfNetwork.annualMaximumCents": 31550
+    }
+  },
+  {
+    "id": "bounds",
+    "lines": [
+      "In-network preventive: 150%",
+      "Out-of-network major: 0%",
+      "Waiting period: Not stated"
+    ],
+    "expected": {
+      "outOfNetwork.majorPct": 0
+    }
+  },
+  {
+    "id": "exclusions",
+    "lines": [
+      "Exclusion: Whitening",
+      "Exclusion: Lost retainers",
+      "Frequency limit: Exams once per calendar year"
+    ],
+    "expected": {
+      "exclusions": [
+        "Whitening",
+        "Lost retainers"
+      ],
+      "frequencyLimits": [
+        "Exams once per calendar year"
+      ]
+    }
+  },
+  {
+    "id": "annual-conflict",
+    "lines": [
+      "Currency: USD",
+      "In-network annual maximum: $350",
+      "In-network annual maximum: $650",
+      "Out-of-network annual maximum: $125"
+    ],
+    "expected": {
+      "currency": "USD",
+      "outOfNetwork.annualMaximumCents": 12500
+    }
+  },
+  {
+    "id": "no-network-inference",
+    "lines": [
+      "Annual maximum: $350",
+      "Basic: 70%",
+      "Deductible waived for preventive care"
+    ],
+    "expected": {}
+  },
+  {
+    "id": "waiting-and-date",
+    "lines": [
+      "Waiting period: Three months for basic services",
+      "Effective date: 2028-02-29",
+      "Plan type: PPO"
+    ],
+    "expected": {
+      "waitingPeriod": "Three months for basic services",
+      "effectiveDate": "2028-02-29",
+      "planType": "PPO"
+    }
+  },
+  {
+    "id": "zero-and-missing",
+    "lines": [
+      "Currency: USD",
+      "In-network family deductible: $0",
+      "Out-of-network annual maximum: Not stated"
+    ],
+    "expected": {
+      "currency": "USD",
+      "inNetwork.familyDeductibleCents": 0
+    }
+  },
+  {
+    "id": "policy-and-no-benefits",
+    "lines": [
+      "Carrier: Synthetic Pine Plan",
+      "Group number: DEMO-GRP-M6",
+      "Member ID: Not stated",
+      "There is no guarantee of payment."
+    ],
+    "expected": {
+      "provider": "Synthetic Pine Plan",
+      "groupNumber": "DEMO-GRP-M6"
+    }
+  }
+]

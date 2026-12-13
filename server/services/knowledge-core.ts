@@ -105,22 +105,31 @@ function requestedRelation(question: string): RegExp | undefined {
 }
 
 function recoverMockPassage(question: string, chunks: readonly KnowledgeChunk[], relation?: RegExp): MockPassage | undefined {
-  const focus = focusTerms(question)
+  const functionSubject = /^what (?:roles?|functions?|purposes?) does (.+?) (?:support|serve|have|perform)\?/i.exec(question)?.[1]
+  const focus = focusTerms(functionSubject ?? question)
   const definition = focus.length === 1 && /^(?:what (?:is|are|does)|define)\b/i.test(question)
-  if (focus.length < 2 && !definition) return
+  if (focus.length < 2 && !definition && !functionSubject) return
   const questionVector = mockEmbedding(focus.join(' '))
   const best = chunks.filter(chunk => chunk.similarity > 0).flatMap(chunk => sentences(chunk.content).flatMap((text) => {
     if (relation && !relation.test(text)) return []
     const sentenceTerms = focusTerms(text)
-    const anchors = focus.filter(term => sentenceTerms.includes(term)).length
-    if (definition) {
+    const matched = focus.filter(term => sentenceTerms.includes(term))
+    const anchors = matched.length
+    const contextQualified = relation && anchors === 1 && focus.length === 2
+      && focus.every(word => focusTerms(chunk.content).includes(word))
+    if (functionSubject) {
+      if (anchors !== focus.length || !/\b(?:helps? with|protects? against|allows?|supports?)\b/i.test(text)) return []
+    }
+    else if (definition) {
       if (!anchors || !/\b(?:also (?:known|called)|refers? to|defined as|means|occurs when)\b/i.test(text)) return []
     }
-    else if (anchors < Math.max(2, Math.ceil(focus.length * (relation ? 1 / 2 : 2 / 3)))) {
+    else if (anchors < Math.max(2, Math.ceil(focus.length * (relation ? 1 / 2 : 2 / 3)))
+      && !contextQualified) {
       return []
     }
     const vector = mockEmbedding(sentenceTerms.join(' '))
-    const cosine = questionVector.reduce((sum, value, index) => sum + value * vector[index]!, 0)
+    const rankingVector = contextQualified ? mockEmbedding(matched.join(' ')) : questionVector
+    const cosine = rankingVector.reduce((sum, value, index) => sum + value * vector[index]!, 0)
     if (cosine < THRESHOLDS[MOCK_SPACE]) return []
     return [{ chunkId: chunk.chunk_id, text, cosine, anchors, retrieval: chunk.similarity }]
   })).sort((a, b) => b.anchors - a.anchors || b.cosine - a.cosine || b.retrieval - a.retrieval)[0]
@@ -171,11 +180,39 @@ export function mockAnswer(question: string, chunks: readonly KnowledgeChunk[], 
   }
 
   // Rank explicit subquestions independently so one strong match cannot crowd out another.
-  const [first, second] = question.split(/\s+and\s+(?=(?:why|how|what|where|when|which|who)\b)/i, 2)
-  const best = passage
+  const frequencyParts = /^how often\b/i.test(question) ? question.split(/\s+and\s+/i, 2) : []
+  const [first, second] = frequencyParts.length === 2
+    ? [frequencyParts[0], 'How often ' + frequencyParts[1]]
+    : question.split(/\s+and\s+(?=(?:why|how|what|where|when|which|who)\b)/i, 2)
+  const best = passage && frequencyParts.length !== 2
     ? candidates.find(item => item.chunk.chunk_id === passage.chunkId && item.text === passage.text)
     : bestMatch(first ?? question)?.item
   if (!best) return { status: 'abstained', claims: [], reason: 'insufficient_evidence' }
+
+  const proposedCause = /^(?:can|could|does|do|will|would)\s+(.+?)\s+(?:cause|reduce|increase|prevent|produce)\b/i.exec(question)?.[1]
+  if (proposedCause && !matchWords(proposedCause).every(word => best.words.has(word))) {
+    return { status: 'abstained', claims: [], reason: 'insufficient_evidence' }
+  }
+
+  // Connect a named deficiency to its documented condition before selecting the direct effect.
+  const deficiency = /^how does (?:low|reduced|insufficient|too little) (.+?) affect (.+?)\?/i.exec(question)
+  if (deficiency) {
+    const substance = matchWords(deficiency[1]!)
+    const effects = matchWords(deficiency[2]!)
+    const definition = candidates.find(item => /\b(?:too little|insufficient|reduced|low levels? of)\b/i.test(item.text)
+      && substance.every(word => item.words.has(word)))
+    const condition = definition ? matchWords(definition.chunk.title) : []
+    const effect = candidates.find(item => item.chunk === definition?.chunk
+      && condition.length > 0 && condition.every(word => item.words.has(word))
+      && effects.length > 0 && effects.every(word => item.words.has(word))
+      && /\b(?:can make|may make|can lead to|may lead to|can cause|may cause)\b/i.test(item.text))
+    if (definition && effect) {
+      return {
+        status: 'answered', reason: null,
+        claims: [definition, effect].map(item => ({ text: item.text, evidence: [{ chunkId: item.chunk.chunk_id, quote: item.text }] })),
+      }
+    }
+  }
 
   const previous = candidates.find(item => item.chunk === best.chunk && item.index === best.index - 1)
   const next = candidates.find(item => item.chunk === best.chunk && item.index === best.index + 1)

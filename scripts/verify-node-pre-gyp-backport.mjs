@@ -18,6 +18,9 @@ if (!upstream) throw new Error('Pass the npm registry archive for @mapbox/node-p
 if (integrity(upstream) !== upstreamIntegrity) throw new Error('The upstream package integrity does not match.')
 
 const work = mkdtempSync(join(tmpdir(), 'dentassist-backport-'))
+// npm pack includes extracted file modes in the archive. Use the upstream
+// packaging umask inside the already private work directory.
+const previousMask = process.umask(0o022)
 try {
   execFileSync('tar', ['-xzf', resolve(upstream), '-C', work])
   const cwd = join(work, 'package')
@@ -29,5 +32,6 @@ try {
   console.log('PASS: the vendored package matches the reviewed patch applied to the verified upstream archive.')
 }
 finally {
+  process.umask(previousMask)
   rmSync(work, { recursive: true, force: true })
 }

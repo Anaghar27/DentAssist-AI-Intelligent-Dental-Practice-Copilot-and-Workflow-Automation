@@ -110,6 +110,7 @@ function requireSameOriginMutation(event: H3Event) {
  */
 export function defineApiHandler<T>(handler: (event: H3Event) => Promise<T> | T) {
   return defineEventHandler(async (event: H3Event): Promise<ApiSuccess<T> | ApiFailure> => {
+    const started = performance.now()
     const requestId = getRequestId(event)
     setResponseHeaders(event, {
       'cache-control': 'private, no-store',
@@ -122,7 +123,13 @@ export function defineApiHandler<T>(handler: (event: H3Event) => Promise<T> | T)
     }
     catch (error) {
       const { status, body } = toErrorResponse(error, requestId)
-      if (status >= 500) console.error(`[api] requestId=${requestId} status=${status} code=${body.error.code}`)
+      if (status >= 500 || status === 429) {
+        const category = /^\/api\/(auth|clinical-notes|insurance|knowledge|education|documents|demo|dashboard|reviews|workflows|patients|audit)(?:[/?]|$)/u.exec(event.path)?.[1]
+        console.error(JSON.stringify({
+          event: 'api.failure', requestId, category: category ?? 'other',
+          status, code: body.error.code, durationMs: Math.round(performance.now() - started),
+        }))
+      }
       setResponseStatus(event, status)
       return body
     }

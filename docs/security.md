@@ -124,3 +124,18 @@ Clinical and insurance inference share the server-only `NUXT_OPENAI_API_KEY`. Li
 approval and access to a model that supports Structured Outputs. Insurance can have its own
 model setting or use the configured clinical model. The [deployment readiness report](deployment/readiness.md)
 tracks the remaining dependency and public-demo isolation gates.
+
+## M6 current security checkpoint
+
+The initial foundation notes above describe the historical M1 implementation. Current operation uses Nuxt 4, bounded database-backed budgets, protected review and editorial operations, and an isolated mock public demo. [Current acceptance and results](milestones/06.md)
+
+| Boundary | Review and verification |
+| --- | --- |
+| Auth and authorization | Active profiles and caller JWTs gate scoped reads. Tests cover direct writes, workspace isolation, expiry, and protected reviewer roles. Demo enrollment is capped at 30 active sessions, lease duration is 30 minutes, and the operator alone can purge eligible expired sessions in batches of ten. |
+| API and browser | Cross-origin mutations, private caching, request validation, and safe presentation remain covered. The knowledge body parser reuses the bounded request reader and rejects invalid UTF-8 instead of accepting replacement characters. Structured 5xx and 429 logs contain request ID, an allowlisted category, status, code and duration. Request bodies and raw paths stay out of these records. |
+| CSP rollout | `NUXT_CSP_REPORT_ONLY=true` enables a local report-only HTML policy. It allows the configured Supabase origin for connections and the Turnstile origin only in demo mode. It has no external reporting endpoint and includes no blanket unsafe directives. Evaluate Nuxt inline hydration and hosted Turnstile in staging before moving to enforcement. |
+| Storage and parser | Storage capability checks still bind MIME, length, checksum, key and version. PDF parsing uses bounded worker execution with page and text limits and keeps malformed and image-only cases outside generation. Real S3 CORS, OIDC and conditional PUT are M7 gates. |
+| Inference and editorial integrity | Prompt data remains separate from instructions. Exact quote validation, live/mock vector separation, approved snapshots and atomic audit rules are unchanged. Challenge-set controls target mock answer relevance only. |
+| Audit and secrets | The gate scans reachable local Git history for credential signatures, source and build output for credentials, and browser assets for literal staff-only corpus excerpts. Scope excludes external Git refs and hosted secret managers. |
+
+For production monitoring, correlate the request ID with API status and gateway timings. Track 4xx, 5xx, 429, p95 latency, database connections and waiters, demo expiry and cleanup counts, storage failures, provider task outcomes, and token counts and estimated spend where available. Treat the health route as process liveness. It does not establish DB write availability. Alerting thresholds, log retention and hosted operational rollback are M7 work. Keep the database kill switch available independently of deployments. It blocks new paid admissions, while admitted work may finish. Confirm authorization before re-enabling paid inference.

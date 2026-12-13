@@ -32,7 +32,8 @@
     "check:secrets": "tsx scripts/check-secrets.ts",
     "eval:insurance": "tsx scripts/evaluate-insurance.ts",
     "knowledge:ingest": "tsx scripts/ingest-knowledge.ts",
-    "eval:rag": "tsx scripts/evaluate-rag.ts"
+    "eval:rag": "tsx scripts/evaluate-rag.ts",
+    "quality:m6": "bash scripts/quality-gate-m6.sh"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1189.0",

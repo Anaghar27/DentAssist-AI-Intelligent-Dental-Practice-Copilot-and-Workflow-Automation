@@ -32,6 +32,7 @@ export async function startTestServer(
       NUXT_PUBLIC_SUPABASE_URL: local.apiUrl, NUXT_PUBLIC_SUPABASE_KEY: local.publishableKey,
       NUXT_PUBLIC_DEMO_ENABLED: options.demoEnabled ? 'true' : 'false',
       NUXT_PUBLIC_TURNSTILE_SITE_KEY: options.demoEnabled ? 'local-demo-integration-fixture' : '',
+      NUXT_CSP_REPORT_ONLY: process.env.DENTASSIST_TEST_CSP === '1' ? 'true' : 'false',
       NUXT_CLINICAL_WRITER_URL: writerUrl, NUXT_AI_PROVIDER_MODE: options.disableLiveInference ? 'openai' : 'mock',
       NUXT_INFERENCE_DISABLED: options.disableLiveInference ? 'true' : 'false', NUXT_STORAGE_PROVIDER_MODE: 'mock',
       NUXT_INSURANCE_PROVIDER_MODE: options.disableLiveInference ? 'openai' : 'mock', NUXT_INSURANCE_MOCK_SCENARIO: options.insuranceScenario ?? '',
@@ -50,7 +51,7 @@ export async function startTestServer(
     while (Date.now() < deadline && processHandle.exitCode === null) {
       try {
         if ((await fetch(`${baseUrl}/api/health`, { signal: AbortSignal.timeout(1000) })).ok) {
-          return { url: baseUrl, stop: () => processHandle.kill('SIGTERM'), process: processHandle }
+          return { url: baseUrl, logPath, stop: () => processHandle.kill('SIGTERM'), process: processHandle }
         }
       }
       catch {

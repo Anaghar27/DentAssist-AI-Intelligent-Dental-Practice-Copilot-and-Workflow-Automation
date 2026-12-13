@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { beforeAll, expect, inject, it } from 'vitest'
 import { sessionCookieFor, setupClient } from './helpers/clients'
 
 const origin = inject('apiBaseUrl')
 const disabled = inject('inferenceDisabledUrl')
 const otherOrigin = inject('insuranceTransientUrl')
+const failureOrigin = inject('failureApiUrls').failure
+const failureLog = inject('failureApiLog')
 let cookie: string
 let patientId: string
 
@@ -36,6 +39,48 @@ it('sets cache and referrer protections on authenticated HTML', async () => {
   expect(response.status).toBe(200)
   expect(response.headers.get('cache-control')).toBe('private, no-store')
   expect(response.headers.get('referrer-policy')).toBe('no-referrer')
+})
+
+it('serves the opt-in CSP report-only policy on HTML without blanket unsafe allowances', async () => {
+  const response = await fetch(origin + '/login', { headers: { accept: 'text/html' } })
+  expect(response.status).toBe(200)
+  const policy = response.headers.get('content-security-policy-report-only')
+  if (process.env.DENTASSIST_TEST_CSP !== '1') {
+    expect(policy).toBeNull()
+    return
+  }
+  expect(policy).toContain('frame-ancestors \'none\'')
+  expect(policy).toContain('script-src \'self\'')
+  expect(policy).not.toMatch(/unsafe-|report-uri|report-to/)
+  expect(response.headers.get('content-security-policy')).toBeNull()
+})
+
+it('rejects oversized knowledge bodies and malformed UTF-8 before retrieving or generating', async () => {
+  const path = origin + '/api/knowledge/query'
+  const request = (body: BodyInit) => fetch(path, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body })
+  const oversized = await request(JSON.stringify({ question: 'x'.repeat(4096) }))
+  expect(oversized.status).toBe(413)
+  const malformed = await request(new Uint8Array([
+    ...Buffer.from('{"question":"What is dry mouth? '), 0xff, ...Buffer.from('"}'),
+  ]))
+  expect(malformed.status).toBe(400)
+  expect(await malformed.json()).toMatchObject({ error: { code: 'BAD_REQUEST' } })
+})
+
+it('records a safe request-correlated failure and healthy recovery on another process', async () => {
+  const marker = 'Synthetic log marker'
+  const failed = await post(failureOrigin, '/api/knowledge/query?marker=' + encodeURIComponent(marker), { question: 'What is dry mouth?' },
+    { 'x-synthetic-log-marker': marker })
+  const body = await failed.json()
+  expect(failed.status).toBe(503)
+  expect(body.requestId).toBe(failed.headers.get('x-request-id'))
+  expect(body.error).toEqual({ code: 'UNAVAILABLE', message: 'Knowledge inference could not complete.' })
+  const line = readFileSync(failureLog, 'utf8').split('\n').find(record => record.includes(body.requestId))!
+  expect(JSON.parse(line)).toEqual({ event: 'api.failure', requestId: body.requestId, category: 'knowledge',
+    status: 503, code: 'UNAVAILABLE', durationMs: expect.any(Number) })
+  expect(line).not.toContain(marker)
+  expect(line).not.toContain('What is dry mouth')
+  expect((await post(origin, '/api/knowledge/query', { question: 'What is dry mouth?' })).status).toBe(200)
 })
 
 it('blocks both OpenAI routes before reserving a workflow when live inference is disabled', async () => {

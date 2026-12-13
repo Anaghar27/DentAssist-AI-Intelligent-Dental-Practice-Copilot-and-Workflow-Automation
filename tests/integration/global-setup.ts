@@ -13,6 +13,7 @@ declare module 'vitest' {
     inferenceDisabledUrl: string
     demoApiUrl: string
     failureApiUrls: { timeout: string, malformed: string, failure: string }
+    failureApiLog: string
   }
 }
 
@@ -53,6 +54,7 @@ export default async function setup(project: TestProject) {
     }
     project.provide('apiBaseUrl', servers[0]!.url)
     project.provide('failureApiUrls', { timeout: servers[1]!.url, malformed: servers[2]!.url, failure: servers[3]!.url })
+    project.provide('failureApiLog', servers[3]!.logPath)
   }
   catch (error) {
     await cleanup()

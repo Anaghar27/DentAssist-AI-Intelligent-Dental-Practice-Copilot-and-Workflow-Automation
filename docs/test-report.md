@@ -1,0 +1,9 @@
+# Milestone 6 quality gate
+
+From the repository root on Node 24.24.0 and npm 11.21.3 with local Docker, Supabase CLI and Playwright Chromium installed, run `npm run quality:m6`. The gate copies the working tree without ignored files, initializes Git metadata for artifact scanning, and points its Supabase wrapper at a uniquely named disposable project. It enables anonymous Auth in that copy for demo tests only. The default base port is 59000. Set `DENTASSIST_M6_PORT_BASE` to another free base if needed. Browser tests use local ports 41927 and 41928.
+
+The gate verifies the disposable project and DB port before destructive reset, reseeds and ingests before browser tests, and stops only its named test project on exit. It prints the private temporary evidence directory. Do not publish raw local CLI startup logs, isolated environment files, cookies or database artifacts. npm installation, audit and backport verification use the package registry. OpenAI, live S3 and hosted infrastructure are outside the gate.
+
+Coverage maps and final observed results are in [Milestone 6 acceptance](milestones/06.md). Use the output status and commands logs for per-step exit codes. Performance uses the production Node artifact and loopback PostgreSQL/PostgREST with 30 sequential samples and two waves per concurrency level. The Vercel artifact is exercised as a loopback handler. Owner scoring remains a separate manual gate.
+
+The final run on December 13, 2026 used `TMPDIR=/tmp DENTASSIST_M6_PORT_BASE=59200 npm run quality:m6` and exited 0. It passed 133 unit, 172 pgTAP, 138 integration and 23 Chromium checks. Both audits and both artifacts passed. Logs and command outputs are under `/tmp/dentassist-m6-gate.dzBkyu/logs`. Both baseline and final disposable databases were removed. See the [per-command manifest and acceptance report](milestones/06.md#final-candidate-runs).

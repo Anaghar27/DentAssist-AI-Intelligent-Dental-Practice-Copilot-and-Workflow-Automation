@@ -121,3 +121,18 @@ it.each([
   const answer = validatedAnswer(mockAnswer(question, [source]), [source], true)
   expect(answer.claims.map(claim => claim.text)).toEqual(wanted.map(index => sourceSentences[index]))
 })
+
+it('answers the documented effect of a deficiency without unrelated benefits', () => {
+  const chunk = { ...publicSource, title: 'Dry Mouth', content: 'Dry mouth occurs when there is too little saliva to keep the mouth moist. Saliva helps with swallowing and protects teeth against decay. Persistent dry mouth can make chewing and swallowing difficult.' }
+  const answer = mockAnswer('How does low saliva affect swallowing?', [chunk])
+  expect(answer.claims.map(claim => claim.text)).toEqual([
+    'Dry mouth occurs when there is too little saliva to keep the mouth moist.',
+    'Persistent dry mouth can make chewing and swallowing difficult.',
+  ])
+})
+
+it('does not substitute a different cause from an otherwise relevant passage', () => {
+  const chunk = { ...publicSource, content: 'Some medicines can reduce saliva production.' }
+  expect(mockAnswer('Could cold weather reduce saliva production?', [chunk]).status).toBe('abstained')
+  expect(mockAnswer('Could medicines reduce saliva production?', [chunk]).status).toBe('answered')
+})

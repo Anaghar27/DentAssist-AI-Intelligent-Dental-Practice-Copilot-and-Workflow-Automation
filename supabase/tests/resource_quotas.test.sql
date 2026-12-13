@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(13);
+select plan(18);
 select ok((select relrowsecurity from pg_class where oid = 'private.resource_quotas'::regclass), 'quota table has RLS');
 select ok((select relrowsecurity from pg_class where oid = 'private.inference_control'::regclass), 'kill switch has RLS');
 select ok(not has_table_privilege('dentassist_clinical_writer', 'private.resource_quotas', 'update'), 'writer cannot reset counters');
@@ -56,6 +56,19 @@ select is((select hits from private.resource_quotas where bucket = 'openai_daily
 update private.inference_control set enabled = false where singleton;
 select throws_ok($$select private.consume_resource_quota('41000000-0000-4000-8000-000000000002','insurance','openai_attempt')$$,
   'DA002', 'live inference disabled', 'owner switch stops both categories before the provider can be invoked');
+select throws_ok($$select private.consume_resource_quota('41000000-0000-4000-8000-000000000001','knowledge','openai_attempt')$$,
+  'DA002', 'live inference disabled', 'knowledge uses the same database kill switch');
+select throws_ok($$select private.admit_knowledge_ingest_batch()$$,
+  'DA002', 'live inference disabled', 'owner ingestion also respects the switch');
+update private.inference_control set enabled = true where singleton;
+update private.resource_quotas set window_start = window_start - interval '1 minute'
+where bucket = 'openai_minute' and subject = 'application';
+select lives_ok($$select private.consume_resource_quota('41000000-0000-4000-8000-000000000001','knowledge','openai_attempt')$$,
+  'owner restoration and minute rollover admit the next knowledge attempt');
+select is((select hits from private.resource_quotas where bucket = 'openai_minute' and subject = 'application'),
+  1, 'minute rollover resets only the minute counter');
+select is((select hits from private.resource_quotas where bucket = 'openai_daily' and subject = 'application'),
+  13, 'daily budget still includes earlier admissions after minute rollover');
 
 select * from finish();
 rollback;

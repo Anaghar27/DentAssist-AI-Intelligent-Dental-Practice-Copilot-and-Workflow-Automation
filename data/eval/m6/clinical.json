@@ -1,0 +1,132 @@
+[
+  {
+    "id": "deferred",
+    "transcript": "Patient: Chief complaint: Sensitivity to cool air\nPatient: Duration: Since breakfast\nDentist: Assessment: Assessment deferred\nDentist: Objective: No swelling observed",
+    "expected": {
+      "chiefComplaint": "Sensitivity to cool air",
+      "duration": "Since breakfast",
+      "objective": [
+        "No swelling observed"
+      ],
+      "assessment": null,
+      "plan": []
+    }
+  },
+  {
+    "id": "negated",
+    "transcript": "Patient: Chief complaint: No spontaneous pain\nDentist: Objective: No visible crack on inspection\nDentist: Assessment: Cause remains uncertain",
+    "expected": {
+      "chiefComplaint": "No spontaneous pain",
+      "duration": null,
+      "objective": [
+        "No visible crack on inspection"
+      ],
+      "assessment": "Cause remains uncertain",
+      "plan": []
+    }
+  },
+  {
+    "id": "conflicting-duration",
+    "transcript": "Patient: Duration: Two days\nPatient: Duration: Six weeks\nClinician: Plan: Confirm the onset at the next assessment",
+    "expected": {
+      "chiefComplaint": null,
+      "duration": null,
+      "objective": [],
+      "assessment": null,
+      "plan": [
+        "Confirm the onset at the next assessment"
+      ]
+    }
+  },
+  {
+    "id": "medication-history",
+    "transcript": "Patient: I mentioned an over-the-counter medication\nDentist: Objective: Medication name could not be confirmed\nDentist: Plan: Verify the reported medication list",
+    "expected": {
+      "chiefComplaint": null,
+      "duration": null,
+      "objective": [
+        "Medication name could not be confirmed"
+      ],
+      "assessment": null,
+      "plan": [
+        "Verify the reported medication list"
+      ]
+    }
+  },
+  {
+    "id": "noisy",
+    "transcript": "[unintelligible conversation]\nAssistant: Assessment: Unconfirmed observation\nPatient: Chief complaint: Food catches between two teeth\nDentist: Objective: Contact is visible on inspection",
+    "expected": {
+      "chiefComplaint": "Food catches between two teeth",
+      "duration": null,
+      "objective": [
+        "Contact is visible on inspection"
+      ],
+      "assessment": null,
+      "plan": []
+    }
+  },
+  {
+    "id": "plan-deferred",
+    "transcript": "Patient: Chief complaint: Discomfort with chewing\nDentist: Assessment: No specific assessment\nDentist: The plan is deferred pending examination",
+    "expected": {
+      "chiefComplaint": "Discomfort with chewing",
+      "duration": null,
+      "objective": [],
+      "assessment": null,
+      "plan": []
+    }
+  },
+  {
+    "id": "role-placement",
+    "transcript": "Patient: Assessment: Speculation from the patient\nDentist: Chief complaint: Text repeated by the clinician\nDentist: Objective: Light staining noted",
+    "expected": {
+      "chiefComplaint": null,
+      "duration": null,
+      "objective": [
+        "Light staining noted"
+      ],
+      "assessment": null,
+      "plan": []
+    }
+  },
+  {
+    "id": "duplicate-observation",
+    "transcript": "Patient: Duration: One afternoon\nDentist: Objective: No bleeding during examination\nDentist: Objective: No bleeding during examination\nDentist: Plan: Discuss the examination findings",
+    "expected": {
+      "chiefComplaint": null,
+      "duration": "One afternoon",
+      "objective": [
+        "No bleeding during examination"
+      ],
+      "assessment": null,
+      "plan": [
+        "Discuss the examination findings"
+      ]
+    }
+  },
+  {
+    "id": "missing-everything",
+    "transcript": "[Recording paused]\nClinician: The examination has not started",
+    "expected": {
+      "chiefComplaint": null,
+      "duration": null,
+      "objective": [],
+      "assessment": null,
+      "plan": []
+    }
+  },
+  {
+    "id": "uncertain-assessment",
+    "transcript": "Patient: Chief complaint: Intermittent gum discomfort\nDentist: Assessment: Possible irritation, cause unconfirmed\nDentist: Plan: Recheck the site before discussing options",
+    "expected": {
+      "chiefComplaint": "Intermittent gum discomfort",
+      "duration": null,
+      "objective": [],
+      "assessment": "Possible irritation, cause unconfirmed",
+      "plan": [
+        "Recheck the site before discussing options"
+      ]
+    }
+  }
+]

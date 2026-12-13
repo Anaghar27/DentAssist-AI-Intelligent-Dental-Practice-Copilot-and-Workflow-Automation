@@ -50,6 +50,14 @@ describe.runIf(process.env.DENTASSIST_TEST_DEMO === '1')('isolated public demo w
     expect(staffAccess.status).toBe(404)
     const claim = { category: 'clinical', patientId: dentist.patientId, idempotencyKey: randomUUID() }
     expect((await admin.api('/api/demo/generate', claim)).status).toBe(404)
+    expect((await dentist.api('/api/knowledge/query', { question: 'What is dry mouth?' })).status).toBe(400)
+    const fixed = await dentist.api('/api/knowledge/query', { topic: 'dry-mouth' })
+    expect(await fixed.json()).toMatchObject({ data: { status: 'answered', claims: [{ citations: [{ url: 'https://www.nidcr.nih.gov/health-info/dry-mouth' }] }] } })
+    expect((await admin.api('/api/knowledge/sources')).status).toBe(403)
+    const simulated = await admin.api('/api/education/drafts', { topic: 'dry-mouth' })
+    expect(await simulated.json()).toMatchObject({ data: { simulation: true } })
+    expect((await dentist.api('/api/education/drafts')).status).toBe(403)
+    expect((await admin.api('/api/education/' + randomUUID() + '/publish', { expectedVersion: 1 })).status).toBe(403)
 
     const generated = await dentist.api('/api/demo/generate', claim)
     expect(generated.status, JSON.stringify(await generated.clone().json())).toBe(200)
@@ -83,6 +91,7 @@ describe.runIf(process.env.DENTASSIST_TEST_DEMO === '1')('isolated public demo w
     try {
       await operator.query('update private.demo_sessions set expires_at = now() - interval \'2 hours\' where actor_id = $1', [dentist.id])
       expect((await dentist.api(path)).status).toBe(403)
+      expect((await dentist.api('/api/knowledge/query', { topic: 'dry-mouth' })).status).toBe(403)
       expect((await dentist.client.from('clinical_notes').select('id')).data).toEqual([])
       expect((await dentist.api(`/api/demo/source/${note.documentId}`)).status).toBe(403)
       expect((await operator.query('select private.purge_expired_demos($1) as removed', [dentist.id])).rows[0].removed).toBe(1)

@@ -41,10 +41,20 @@ export default defineNuxtConfig({
     openaiInsuranceModel: '',
     insuranceDeadlineMs: 30000,
     insuranceMockScenario: '',
+    knowledgeProviderMode: 'mock',
+    openaiEmbeddingModel: 'text-embedding-3-small',
+    openaiKnowledgeModel: '',
+    knowledgeDeadlineMs: 15000,
+    knowledgeMockScenario: '',
   },
   srcDir: '.',
 
   routeRules: {
+    '/knowledge': { headers: { 'cache-control': 'private, no-store' } },
+    '/editorial': { headers: { 'cache-control': 'private, no-store' } },
+    '/editorial/**': { headers: { 'cache-control': 'private, no-store' } },
+    '/education': { headers: { 'cache-control': 'no-store' } },
+    '/education/**': { headers: { 'cache-control': 'no-store' } },
     '/api/**': {
       headers: {
         'cache-control': 'no-store',

@@ -34,16 +34,16 @@ describe('navigationFor', () => {
   const labels = (role: (typeof STAFF_ROLES)[number]) => navigationFor(role).map(item => item.label)
 
   it('is role-aware', () => {
-    expect(labels('dentist')).toEqual(['Dashboard', 'Patients', 'Clinical documentation', 'Reviews', 'Workflows'])
-    expect(labels('assistant')).toEqual(['Dashboard', 'Patients', 'Clinical documentation', 'Reviews', 'Workflows'])
-    expect(labels('admin_staff')).toEqual(['Dashboard', 'Patients', 'Insurance processing', 'Reviews', 'Workflows'])
-    expect(labels('practice_admin')).toEqual(['Dashboard', 'Patients', 'Clinical documentation', 'Insurance processing', 'Reviews', 'Workflows', 'Audit log'])
+    expect(labels('dentist')).toEqual(['Dashboard', 'Patients', 'Clinical documentation', 'Reviews', 'Workflows', 'Dental knowledge', 'Education drafts'])
+    expect(labels('assistant')).toEqual(['Dashboard', 'Patients', 'Clinical documentation', 'Reviews', 'Workflows', 'Dental knowledge', 'Education drafts'])
+    expect(labels('admin_staff')).toEqual(['Dashboard', 'Patients', 'Insurance processing', 'Reviews', 'Workflows', 'Dental knowledge', 'Education drafts'])
+    expect(labels('practice_admin')).toEqual(['Dashboard', 'Patients', 'Clinical documentation', 'Insurance processing', 'Reviews', 'Workflows', 'Dental knowledge', 'Education drafts', 'Audit log'])
   })
 
   it('exposes no links to unimplemented features', () => {
     for (const role of STAFF_ROLES) {
       for (const item of navigationFor(role)) {
-        if (item.to) expect(['/dashboard', '/patients', '/clinical-notes', '/insurance', '/reviews', '/workflows', '/audit']).toContain(item.to)
+        if (item.to) expect(['/dashboard', '/patients', '/clinical-notes', '/insurance', '/reviews', '/workflows', '/audit', '/knowledge', '/editorial']).toContain(item.to)
       }
     }
   })

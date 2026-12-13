@@ -7,12 +7,23 @@ const demo = useRuntimeConfig().public.demoEnabled
     <header class="border-b border-slate-200 bg-white">
       <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
         <CommonAppBrand />
-        <NuxtLink
-          :to="demo ? '/demo' : '/login'"
-          class="rounded-md px-3 py-2 text-sm font-medium text-teal-800 hover:bg-teal-50"
+        <nav
+          class="flex flex-wrap items-center justify-end gap-1"
+          aria-label="Public navigation"
         >
-          {{ demo ? 'Try the demo' : 'Staff sign in' }}
-        </NuxtLink>
+          <NuxtLink
+            to="/education"
+            class="rounded-md px-2 py-2 text-sm font-medium text-teal-800 hover:bg-teal-50"
+          >
+            Education library
+          </NuxtLink>
+          <NuxtLink
+            :to="demo ? '/demo' : '/login'"
+            class="rounded-md px-3 py-2 text-sm font-medium text-teal-800 hover:bg-teal-50"
+          >
+            {{ demo ? 'Try the demo' : 'Staff sign in' }}
+          </NuxtLink>
+        </nav>
       </div>
     </header>
     <main class="flex-1">

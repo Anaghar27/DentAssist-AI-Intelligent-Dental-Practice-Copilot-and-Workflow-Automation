@@ -105,14 +105,14 @@ isOneToOne: false
                   ]
                 },"education_articles": {
                   Row: {
-                    "category": string,"created_at": string,"created_by": string,"generated_content": NonNullable<Json>,"id": string,"published_at": string | null,"published_by": string | null,"published_content": Json | null,"reviewed_by": string | null,"reviewed_content": Json | null,"slug": string,"source_references": NonNullable<Json>,"status": string,"title": string,"updated_at": string,"version": number
+                    "category": string,"created_at": string,"created_by": string,"draft_key": string | null,"generated_content": NonNullable<Json>,"id": string,"published_at": string | null,"published_by": string | null,"published_content": Json | null,"published_version": number | null,"reviewed_by": string | null,"reviewed_content": Json | null,"slug": string,"source_references": NonNullable<Json>,"status": string,"title": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "category": string,"created_at"?: string,"created_by": string,"generated_content": NonNullable<Json>,"id"?: string,"published_at"?: string | null,"published_by"?: string | null,"published_content"?: Json | null,"reviewed_by"?: string | null,"reviewed_content"?: Json | null,"slug": string,"source_references"?: NonNullable<Json>,"status"?: string,"title": string,"updated_at"?: string,"version"?: number
+                    "category": string,"created_at"?: string,"created_by": string,"draft_key"?: string | null,"generated_content": NonNullable<Json>,"id"?: string,"published_at"?: string | null,"published_by"?: string | null,"published_content"?: Json | null,"published_version"?: number | null,"reviewed_by"?: string | null,"reviewed_content"?: Json | null,"slug": string,"source_references"?: NonNullable<Json>,"status"?: string,"title": string,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "category"?: string,"created_at"?: string,"created_by"?: string,"generated_content"?: NonNullable<Json>,"id"?: string,"published_at"?: string | null,"published_by"?: string | null,"published_content"?: Json | null,"reviewed_by"?: string | null,"reviewed_content"?: Json | null,"slug"?: string,"source_references"?: NonNullable<Json>,"status"?: string,"title"?: string,"updated_at"?: string,"version"?: number
+                    "category"?: string,"created_at"?: string,"created_by"?: string,"draft_key"?: string | null,"generated_content"?: NonNullable<Json>,"id"?: string,"published_at"?: string | null,"published_by"?: string | null,"published_content"?: Json | null,"published_version"?: number | null,"reviewed_by"?: string | null,"reviewed_content"?: Json | null,"slug"?: string,"source_references"?: NonNullable<Json>,"status"?: string,"title"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -177,14 +177,14 @@ isOneToOne: false
                   ]
                 },"knowledge_sources": {
                   Row: {
-                    "audience": string,"content_hash": string,"created_at": string,"id": string,"is_active": boolean,"license_notes": string,"publisher": string,"retrieved_at": string,"source_key": string,"source_url": string,"title": string
+                    "audience": string,"category": string | null,"content_hash": string,"created_at": string,"embedding_space": string | null,"id": string,"is_active": boolean,"language": string | null,"license_notes": string,"logical_key": string | null,"publisher": string,"retired_at": string | null,"retrieved_at": string,"reuse_basis": string | null,"revision_digest": string | null,"source_key": string,"source_revision": number | null,"source_url": string,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "audience": string,"content_hash": string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"license_notes": string,"publisher": string,"retrieved_at": string,"source_key": string,"source_url": string,"title": string
+                    "audience": string,"category"?: string | null,"content_hash": string,"created_at"?: string,"embedding_space"?: string | null,"id"?: string,"is_active"?: boolean,"language"?: string | null,"license_notes": string,"logical_key"?: string | null,"publisher": string,"retired_at"?: string | null,"retrieved_at": string,"reuse_basis"?: string | null,"revision_digest"?: string | null,"source_key": string,"source_revision"?: number | null,"source_url": string,"title": string
                   }
                   Update: {
-                    "audience"?: string,"content_hash"?: string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"license_notes"?: string,"publisher"?: string,"retrieved_at"?: string,"source_key"?: string,"source_url"?: string,"title"?: string
+                    "audience"?: string,"category"?: string | null,"content_hash"?: string,"created_at"?: string,"embedding_space"?: string | null,"id"?: string,"is_active"?: boolean,"language"?: string | null,"license_notes"?: string,"logical_key"?: string | null,"publisher"?: string,"retired_at"?: string | null,"retrieved_at"?: string,"reuse_basis"?: string | null,"revision_digest"?: string | null,"source_key"?: string,"source_revision"?: number | null,"source_url"?: string,"title"?: string
                   }
                   Relationships: [
 
@@ -287,7 +287,27 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "mutate_review":
+            "education_drafts":
+{ Args: { "article_id": string,"page_offset": number }; Returns: Json
+                           },
+"education_public":
+{ Args: { "article_category": string,"article_slug": string,"page_offset": number,"search_text": string }; Returns: Json
+                           },
+"education_request_replay":
+{ Args: { "request_key": string,"topic": string }; Returns: string
+                           },
+"list_knowledge_sources":
+{ Args: { "page_offset": number }; Returns: Json
+                           },
+"match_knowledge":
+{ Args: { "public_only": boolean,"query_vector": string,"result_limit": number,"space": string }; Returns: {
+              "audience": string,"chunk_id": string,"content": string,"publisher": string,"retrieved_at": string,"section": string,"similarity": number,"source_id": string,"source_key": string,"source_revision": number,"source_url": string,"title": string
+            }[]
+                           },
+"mutate_education":
+{ Args: { "expected_version": number,"operation": string,"payload": Json,"reason": string,"target_id": string }; Returns: number
+                           },
+"mutate_review":
 { Args: { "category": string,"request": Json,"result_id": string }; Returns: Json
                            },
 "review_dashboard_stats":

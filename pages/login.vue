@@ -10,8 +10,6 @@ const session = useSupabaseSession()
 const route = useRoute()
 const { load, clear } = useStaffProfile()
 
-const email = ref('')
-const password = ref('')
 const submitting = ref(false)
 const hydrated = ref(false)
 const errorMessage = ref<string | null>(null)
@@ -37,10 +35,19 @@ onMounted(async () => {
   }
 })
 
-async function onSubmit() {
+async function onSubmit(event: SubmitEvent) {
+  if (submitting.value) return
+  const form = event.currentTarget as HTMLFormElement
+  // Read the submitted fields directly. Autofill can replace a value without an input event.
+  const fields = new FormData(form)
+  const submittedEmail = fields.get('email')
+  const submittedPassword = fields.get('password')
   errorMessage.value = null
   noticeMessage.value = null
-  const parsed = loginFormSchema.safeParse({ email: email.value.trim(), password: password.value })
+  const parsed = loginFormSchema.safeParse({
+    email: typeof submittedEmail === 'string' ? submittedEmail.trim() : '',
+    password: submittedPassword ?? '',
+  })
   if (!parsed.success) {
     errorMessage.value = parsed.error.issues[0]?.message ?? 'Check your email and password.'
     return
@@ -57,7 +64,7 @@ async function onSubmit() {
     clear()
     const status = await load()
     if (status === 'ok') {
-      password.value = ''
+      form.reset()
       await navigateTo(redirectTo.value, { replace: true })
     }
     else {
@@ -120,7 +127,6 @@ async function onSubmit() {
         >Email</label>
         <input
           id="email"
-          v-model="email"
           :disabled="!hydrated"
           type="email"
           name="email"
@@ -136,7 +142,6 @@ async function onSubmit() {
         >Password</label>
         <input
           id="password"
-          v-model="password"
           :disabled="!hydrated"
           type="password"
           name="password"

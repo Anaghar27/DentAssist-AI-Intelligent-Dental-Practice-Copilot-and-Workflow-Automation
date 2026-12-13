@@ -155,3 +155,9 @@ active actor and category and atomically admits against both application and act
 never grants table access to the application. Paid retries pass this check before contacting
 OpenAI. A database operator can stop new paid attempts through the private inference control
 row. Limits and release verification are listed in the [deployment readiness report](deployment/readiness.md).
+
+## Knowledge and education
+
+Milestone 5 reuses the foundation corpus, chunk, article, audit and AI run tables. The operator corpus represents each source revision and embedding space as a managed `knowledge_sources` row. An active partial unique index limits each logical source to one revision per embedding space. Chunks use `extensions.vector(1536)`. The two spaces are `mock-token-hash-v1` and `openai:text-embedding-3-small:1536`. Retiring a revision changes its active flag. The revision metadata, chunks and vectors are immutable. The exact cosine RPC filters active revisions and audience before ordering and limiting the results.
+
+Article mutations obtain identity from the JWT, check the active staff profile, lock the article, compare the expected version, validate public citations and persist a version and audit event in the same transaction. The restricted writer alone inserts an original draft. The private version table is append-only. The public RPC uses the publication pointer and checks that every source is still active and public. The approved snapshot remains public while another version is in progress. Withdrawal clears the pointer and keeps the immutable history. Current owner rollback and migration details are in the [M5 handoff](milestones/05.md).

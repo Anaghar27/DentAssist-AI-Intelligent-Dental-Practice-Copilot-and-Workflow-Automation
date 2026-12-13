@@ -14,6 +14,10 @@ export interface StaffContext {
   profile: StaffProfile
 }
 
+export async function scopedDataClient(event: H3Event): Promise<UserScopedClient> {
+  return (await serverSupabaseClient<Database>(event)) as unknown as UserScopedClient
+}
+
 /**
  * Verify the session (JWT signature/claims via Supabase Auth) and load the caller's ACTIVE
  * staff profile with a user-scoped client.
@@ -33,7 +37,7 @@ export async function requireStaff(event: H3Event): Promise<StaffContext> {
   const { id: userId, anonymous } = await requireIdentity(event)
   if (anonymous !== useRuntimeConfig(event).public.demoEnabled) throw forbidden()
 
-  const client = (await serverSupabaseClient<Database>(event)) as unknown as UserScopedClient
+  const client = await scopedDataClient(event)
 
   // RLS only returns the caller's own row when it is active (practice admins can see all rows,
   // hence the explicit id filter).

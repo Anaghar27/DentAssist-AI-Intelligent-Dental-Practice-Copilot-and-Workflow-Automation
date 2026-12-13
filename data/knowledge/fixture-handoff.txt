@@ -1,0 +1,1 @@
+At the fictional DentAssist practice, a front desk handoff is recorded in the synthetic review queue before the end of a shift. The handoff includes a workflow status and the next role, with no personal identifiers. A dentist reviews pending clinical notes.

@@ -1,0 +1,1 @@
+At the fictional DentAssist practice, staff use only synthetic training files for portfolio exercises. The training coordinator labels examples as fictional and checks them before the exercise. Staff do not import external documents into the knowledge corpus.

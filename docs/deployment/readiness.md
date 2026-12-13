@@ -210,8 +210,7 @@ and external calls.
 | Production monitoring and rollback rehearsal | **BLOCKED** | Verify alerts, disable-and-recover flow, expiry/cleanup and forward rollback on authorized staging. |
 | Public Vercel URL and complete recruiter demo | **BLOCKED** | Satisfy every release gate, obtain owner approval, promote, and record production smoke evidence. Proposed M7. |
 
-Milestone 5's planned RAG and education work is outside this assessment and is not needed to
-prove the public demo of M1–M4. Any later decision to include it in the launch adds separate
+Milestone 5 adds local knowledge and education flows. Public launch with these features adds separate
 source, tenancy and AI evaluation gates. The M6 and M7 assignments above are proposed
 sequencing for the remaining security and release work, subject to the project's milestone plan.
 
@@ -354,3 +353,17 @@ check before promotion.
 | `npm run eval:clinical`, `npm run eval:insurance`, `npm run check:secrets` | PASS · 10 clinical fixtures, 15 insurance fixtures and seven negative PDF cases |
 | `NITRO_PRESET=vercel npm run build` plus loopback handler smoke | PASS · Node 24 Vercel artifact served health and private demo, and rejected unauthenticated workflow access |
 | `npm audit --json`, `npm audit --omit=dev --json` | PASS · zero vulnerabilities in both audits |
+
+## Milestone 5 knowledge and education gates
+
+- **Local corpus and editorial paths.** See the [Milestone 5 final acceptance matrix](../milestones/05-final-verification.md#acceptance-criteria) for mock, real PostgreSQL and browser outcomes. Source revisions and the public projection are migrated before any editorial use.
+- **PASS for isolated live OpenAI regression.** The owner-authorized M5-A11 run verified the revised knowledge prompt, public-only education generation, server-resolved citations, the shared quota and database kill switch. Hosted production OpenAI project configuration and spend controls remain blocked pending staging verification.
+- **BLOCKED for hosted publication.** Verify anonymous projection grants, expired demo denial, no-store behavior, withdrawal and source retirement against the hosted stack. Review source permissions and the full article before owner-approved public publication. Never prefill deployment with automatically approved generated articles.
+- **BLOCKED for public release.** Protected hosted staging, Turnstile, Supavisor, S3 federation and CORS, CI/CD and owner promotion remain release gates. M6 covers further security and evaluation verification. M7 covers hosted rehearsal and promotion.
+
+### Final local Milestone 5 acceptance · December 13, 2026
+
+The clean local run passed 131 unit tests, 162 pgTAP assertions, 135 integration tests, 22 browser scenarios, both production builds, and both dependency audits. The Vercel artifact declared Node 24 and served the expected responses in a loopback smoke. The revised-prompt live regression passed within its authorized budget. All eleven M5 criteria passed. The owner approved M5-A10 with 21/22 original claims (95.45%) and 12/12 held-out claims (100%) fully supported and relevant. M5-A11 passed the revised-prompt live regression. Public promotion remains blocked on hosted verification and owner approval. [Final Milestone 5 verification](../milestones/05-final-verification.md)
+
+- **Milestone 6 · verification and hardening.** Carry forward the minor answer-completeness finding for original claim 8.1, which answered the swallowing question indirectly and included a tooth-decay detail. Add coverage for direct answers as part of broader RAG evaluation. Complete CI gate design and verification, application security expansion, production-like performance and cost measurements, and monitoring readiness.
+- **Milestone 7 · staging and release.** Verify Supabase migrations, restricted writer pooling, hosted Auth and Turnstile, private S3 OIDC and CORS, hosted quotas and cleanup, and production secrets and spend controls. Rehearse alerts and rollback, verify remote deployment protection, and obtain owner approval before manually promoting the Vercel build.

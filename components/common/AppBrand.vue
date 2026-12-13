@@ -1,6 +1,10 @@
+<script setup lang="ts">
+withDefaults(defineProps<{ to?: string }>(), { to: '/' })
+</script>
+
 <template>
   <NuxtLink
-    to="/"
+    :to="to"
     class="inline-flex items-center gap-2 font-semibold text-slate-900"
   >
     <span

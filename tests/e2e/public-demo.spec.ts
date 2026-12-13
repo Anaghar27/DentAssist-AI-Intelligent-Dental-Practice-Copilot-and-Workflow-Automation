@@ -23,6 +23,15 @@ test('visitor opens a demo from the public page and generates a fixture-only dra
     await expect(page.getByLabel('Transcript TXT file')).toHaveCount(0)
     await page.getByRole('button', { name: 'Generate demo draft' }).click()
     await expect(page.getByTestId('verified-source')).toContainText('Cold sensitivity')
+    await page.getByRole('link', { name: 'Dental knowledge' }).click()
+    await expect(page.getByLabel('Question', { exact: true })).toHaveCount(0)
+    await page.getByLabel('Demo question').selectOption('dry-mouth')
+    await page.getByRole('button', { name: 'Find answer' }).click()
+    await expect(page.getByText(/little saliva/).first()).toBeVisible()
+    await page.getByRole('link', { name: 'Education drafts' }).click()
+    await page.getByRole('button', { name: 'Preview simulated draft' }).click()
+    await expect(page.getByRole('heading', { name: 'Brushing and cleaning between teeth' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Publish article' })).toHaveCount(0)
   }
   finally {
     try {

@@ -195,3 +195,22 @@ It binds a packaged synthetic fixture and returns the generated record ID.
 `GET /api/demo/source/:id` returns the bound fixture only for an authorized, unexpired visitor.
 Public demo edits and decisions are constrained to the fixture choices. See the [readiness
 report](deployment/readiness.md) for prerequisites and the cleanup operation.
+
+## Dental knowledge and education
+
+Knowledge requests use the same active-staff and same-origin checks as existing draft routes. The server accepts general questions up to 500 characters and returns an answered or abstained result. Answered claims have numbered, server-resolved citations with the saved source revision and exact excerpts from the curated snapshot. Similarity scores stay internal to the HTTP answer flow. The source metadata endpoint lists 20 active sources at a time and omits staff-only URLs.
+
+| Route | Access and request |
+| --- | --- |
+| `POST /api/knowledge/query` | Staff send `{ question }`. Isolated anonymous demo sessions send `{ topic }` and receive a curated fixture. |
+| `GET /api/knowledge/sources?offset=0` | Active staff outside demo mode. |
+| `GET /api/education` | Public read. Optional `q` (100 characters), `category` (approved topic key), and `offset` (0–500). Stable title/slug order, 20 results per page. |
+| `GET /api/education/:slug` | Public read of the current published snapshot. Unpublished, withdrawn, expired-source and unknown articles return 404. |
+| `POST /api/education/drafts` | Staff send `{ topic, idempotencyKey }`. Demo sessions send `{ topic }` and receive a transient simulation. |
+| `GET /api/education/drafts`, `GET /api/education/drafts/:id` | Active staff outside demo mode. Detail includes the original generation and up to 30 history entries. |
+| `PATCH /api/education/drafts/:id` | Creator, dentist or practice administrator. Send `{ expectedVersion, content }`. The working copy has plain-text title, summary and sections, each with paragraphs and public citation references `{ chunkId, quote }`. |
+| `POST /api/education/:id/submit`, `POST /api/education/:id/revise` | Creator, dentist or practice administrator sends `{ expectedVersion }`. |
+| `POST /api/education/:id/review` | Dentist sends `{ expectedVersion, decision }`. Include `reason` on rejection. |
+| `POST /api/education/:id/publish`, `POST /api/education/:id/unpublish` | Practice administrator sends `{ expectedVersion }`. Publication requires current dentist approval. |
+
+All mutations use the standard private, no-store API envelope. Stale versions or invalid transitions return 409. Quota exhaustion returns 429. Unavailable or disabled OpenAI returns 503 and a provider deadline returns 504. Public article reads also use no-store so withdrawal and source retirement take effect on the next request.

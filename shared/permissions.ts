@@ -54,6 +54,8 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Insurance processing', to: '/insurance', capability: 'insurance:read' },
   { label: 'Reviews', to: '/reviews', capability: 'profile:read_own' },
   { label: 'Workflows', to: '/workflows', capability: 'profile:read_own' },
+  { label: 'Dental knowledge', to: '/knowledge', capability: 'profile:read_own' },
+  { label: 'Education drafts', to: '/editorial', capability: 'profile:read_own' },
   { label: 'Audit log', to: '/audit', capability: 'audit:read' },
 ]
 

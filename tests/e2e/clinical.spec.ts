@@ -29,6 +29,8 @@ for (const role of roles) {
       await expect(page.getByTestId('current-user')).toContainText(role.label)
       const metrics = page.getByRole('region', { name: 'Practice metrics' }).locator('dl > dd:first-of-type')
       await expect(metrics).toHaveText(Array.from({ length: 5 }, () => /^\d+$/))
+      const signOut = page.getByRole('button', { name: 'Sign out', exact: true })
+      await expect(signOut).toBeInViewport()
       const toggle = page.getByTestId('mobile-nav-toggle')
       if (mobile) {
         await expect(toggle).toHaveAttribute('aria-expanded', 'false')
@@ -44,10 +46,15 @@ for (const role of roles) {
       await expect(list.locator('a[href^="/patients/"]')).toHaveCount(20)
       await list.locator('a[href^="/patients/"]').first().click()
       await expect(page.getByTestId('patient-detail')).toBeVisible()
-      if (mobile) await toggle.click()
-      await page.getByTestId('logout').click()
+      await page.getByRole('link', { name: 'DentAssist AI', exact: true }).click()
+      await expect(page).toHaveURL('/dashboard')
+      await expect(page.getByTestId('current-user')).toContainText(role.label)
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+      await expect(signOut).toBeInViewport()
+      await signOut.click()
       await expect(page).toHaveURL('/login')
       expect(await page.evaluate(async () => (await fetch('/api/auth/me')).status)).toBe(401)
+      await expect(page.getByRole('link', { name: 'DentAssist AI', exact: true })).toHaveAttribute('href', '/')
     })
   }
 }
@@ -57,6 +64,20 @@ test('foundation smoke · inactive staff denied', async ({ page }) => {
   await login(page, 'inactive')
   await expect(page.getByTestId('login-error')).toContainText('does not have an active staff profile')
   expect(await page.evaluate(async () => (await fetch('/api/auth/me')).status)).toBe(401)
+})
+
+test('staff sign-in submits the password currently displayed after autofill', async ({ page }) => {
+  await page.goto('/login')
+  await page.locator('#email').fill('assistant@dentassist.test')
+  const passwordField = page.locator('#password')
+  await passwordField.fill('stale-synthetic-password')
+  // Some autofill tools replace the field value without dispatching an input event.
+  await passwordField.evaluate((input: HTMLInputElement, value) => {
+    input.value = value
+  }, password)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page).toHaveURL('/dashboard')
+  await expect(page.getByTestId('current-user')).toContainText('Dental assistant')
 })
 
 async function openClinicalForm(page: Page, role = 'assistant') {

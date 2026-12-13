@@ -3,7 +3,7 @@
 A portfolio demonstration of a dental-practice workflow copilot for a fictional practice.
 **Use synthetic data only.** Use fictional patient codes in the `DEMO-P###` format.
 
-## Milestones 1–4
+## Milestones 1–5
 
 | Milestone | Features |
 | --- | --- |
@@ -11,6 +11,7 @@ A portfolio demonstration of a dental-practice workflow copilot for a fictional 
 | [2 · Clinical Documentation and AWS S3](docs/milestones/02.md) | Generate structured SOAP drafts from synthetic transcripts. Review source evidence and warnings. Store uploads in private, versioned S3 or use the local mock. |
 | [3 · Insurance Document Intelligence](docs/milestones/03.md) | Extract structured benefits and coverage from searchable PDFs, with separate network tiers, page-level evidence, and warnings. |
 | [4 · Human Review, Audit and Staff Dashboard](docs/milestones/04.md) | Correct saved drafts, approve or reject them, or request revisions. Browse the pending review queue, workflow list, protected review history, and staff dashboard. Practice administrators can view the audit log. |
+| [5 · Dental Knowledge and Patient Education](docs/milestones/05.md) | Ask general dental questions against curated references. Review education drafts and publish dentist-approved articles to a public read-only library. |
 
 Milestone 4 passed all 11 acceptance checks. Owner acceptance remains pending in the [Milestone 4 handoff](docs/milestones/04.md).
 
@@ -87,6 +88,17 @@ and 50,000 normalized characters.
 
 The staff dashboard shows database counts and recent activity for workflows and sources visible to your role. Decision comments are kept in protected review history.
 
+### Try dental knowledge and patient education locally
+
+```bash
+npm run knowledge:ingest -- --dry-run
+npm run knowledge:ingest -- --apply
+```
+
+Ingestion validates the curated manifest and defaults to mock embeddings. Sign in and open **Dental knowledge** to ask a general question. Try “How do dental sealants protect back teeth from cavities?” The answer includes excerpts from the curated source snapshots. Avoid patient details.
+
+Open **Education drafts**, choose an approved topic, and submit the resulting draft. A dentist reviews it and a practice administrator publishes an approved version. Open `/education` in a signed-out browser to see the published article. The demo environment offers fixed questions and article previews. Live OpenAI verification remains pending.
+
 The command above explicitly uses mock storage and both mock AI adapters.
 
 To reset a disposable local demo database, run `npm run db:reset && npm run env:clinical && npm run db:seed`.
@@ -115,6 +127,8 @@ clinical drafts and `NUXT_INSURANCE_PROVIDER_MODE=openai` for insurance. Both re
 | `test:e2e` | Playwright Chromium against the production build, real local Supabase, and mock providers |
 | `eval:insurance` | Compare insurance field and evidence results to independent synthetic PDF ground truth |
 | `eval:clinical` | Compare mock SOAP and evidence to independent synthetic ground truth |
+| `knowledge:ingest` | Validate the versioned knowledge manifest and, with `--apply`, activate the mock corpus on local Supabase |
+| `eval:rag` | Run the held-out mock evaluation against exact pgvector retrieval on local Supabase |
 | `db:start`, `db:stop`, `db:status` | Local Supabase stack |
 | `db:reset` | Recreate the local database from migrations (local only) |
 | `db:seed` | Idempotent fictional data and fixtures (refuses non-local URLs) |
@@ -128,6 +142,7 @@ Full verification sequence:
 ```bash
 npm ci && npm run lint && npm run typecheck && npm test && npm run build
 npm run db:start && npm run env:local && npm run env:clinical && npm run db:seed
+npm run knowledge:ingest -- --apply && npm run eval:rag
 npm run test:integration && npm run db:test
 npm run eval:clinical && npm run eval:insurance && npm run check:secrets
 npx playwright install chromium
@@ -149,5 +164,6 @@ local Auth sign-in rate limit. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an in
 - [Milestone 2 record](docs/milestones/02.md)
 - [Milestone 3 verification and review gate](docs/milestones/03.md)
 - [Milestone 4 verification and owner review](docs/milestones/04.md)
+- [Milestone 5 verification and owner review](docs/milestones/05.md)
 - [Milestone tracker](docs/milestones/README.md)
 - [Deployment readiness](docs/deployment/readiness.md)

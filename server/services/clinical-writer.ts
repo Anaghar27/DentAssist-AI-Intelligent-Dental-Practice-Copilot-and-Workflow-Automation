@@ -53,10 +53,10 @@ export function clinicalWriter(event: H3Event, actor: string, category: 'clinica
   }
 }
 
-type QuotaOperation = 'reserve' | 'complete' | 'download' | 'parse_source' | 'generate' | 'openai_attempt'
+type QuotaOperation = 'reserve' | 'complete' | 'download' | 'parse_source' | 'generate' | 'openai_attempt' | 'ask' | 'draft'
 
 export async function consumeResourceQuota(
-  event: H3Event, actor: string, category: 'clinical' | 'insurance', operation: QuotaOperation,
+  event: H3Event, actor: string, category: 'clinical' | 'insurance' | 'knowledge' | 'education', operation: QuotaOperation,
 ) {
   try {
     await writerPool(event).query('select private.consume_resource_quota($1::uuid, $2::text, $3::text)', [actor, category, operation])
@@ -68,6 +68,31 @@ export async function consumeResourceQuota(
     if (code === 'DA002') throw new ApiError('UNAVAILABLE', 'Live inference is disabled.')
     throw new ApiError('UNAVAILABLE', 'Resource quota is unavailable.')
   }
+}
+
+export async function saveEducationDraft(event: H3Event, actor: string, key: string, topic: string, content: object) {
+  try {
+    const result = await writerPool(event).query<{ id: string }>(
+      'select private.create_education_draft($1::uuid, $2::uuid, $3::text, $4::jsonb) as id',
+      [actor, key, topic, JSON.stringify(content)],
+    )
+    return result.rows[0]!.id
+  }
+  catch (error) {
+    const code = (error as { code?: string } | null)?.code
+    if (code === '42501') throw forbidden()
+    if (code === '55000') throw new ApiError('CONFLICT')
+    if (code === '22023') throw new ApiError('BAD_REQUEST')
+    throw new ApiError('UNAVAILABLE', 'Education draft persistence is unavailable.')
+  }
+}
+
+export async function recordKnowledgeRun(
+  event: H3Event, actor: string, task: 'knowledge_embedding' | 'knowledge_answer' | 'education_draft',
+  provider: 'mock' | 'openai', model: string, elapsed: number, succeeded: boolean,
+) {
+  await writerPool(event).query('select private.record_knowledge_run($1::uuid,$2::text,$3::text,$4::text,$5::integer,$6::boolean)',
+    [actor, task, provider, model, elapsed, succeeded])
 }
 
 export async function openDemoWorkspace(event: H3Event, actor: string, role: string) {

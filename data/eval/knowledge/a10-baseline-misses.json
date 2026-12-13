@@ -1,0 +1,242 @@
+[
+  {
+    "case": 5,
+    "question": "Which symptoms can signal gum disease?",
+    "expectedSource": "gum-disease",
+    "expected": "bleeding",
+    "threshold": 0.24,
+    "retrieved": [
+      {
+        "chunkId": "6ca74bae-6451-44a6-8ec1-25616235976e",
+        "sourceKey": "diabetes",
+        "section": "Overview and helpful tips",
+        "content": "Diabetes is associated with a higher risk of gum disease. Gum disease can be more common and more severe when blood glucose is poorly controlled. Dry mouth is another oral health problem associated with diabetes. Regular dental checkups help identify dental problems.",
+        "similarity": 0.204124158743744
+      },
+      {
+        "chunkId": "96e5f460-c02d-4993-857b-b373241559ef",
+        "sourceKey": "gum-disease",
+        "section": "Overview and symptoms",
+        "content": "Gum disease, also called periodontal disease, affects the tissues that hold teeth in place. Plaque that is not removed can harden into tartar. Possible signs of gum disease include red, swollen or bleeding gums. In more advanced disease, teeth may become loose.",
+        "similarity": 0.188982233405113
+      },
+      {
+        "chunkId": "c1a7e9c9-5c1d-46a1-8a6d-f37fce015bd6",
+        "sourceKey": "dental-sealants",
+        "section": "Overview",
+        "content": "Dental sealants are thin coatings placed on the chewing surfaces of back teeth. They cover pits and grooves where food and bacteria can collect. Sealants help prevent cavities on those surfaces, especially in children’s permanent back teeth.",
+        "similarity": 0
+      },
+      {
+        "chunkId": "be1167c9-8c13-47af-9e5f-074bc680f036",
+        "sourceKey": "dry-mouth",
+        "section": "Overview and causes",
+        "content": "Dry mouth, also known as xerostomia, occurs when there is too little saliva to keep the mouth moist. Saliva helps with swallowing and protects teeth against decay. Persistent dry mouth can make chewing and swallowing difficult. Some medicines can reduce saliva production.",
+        "similarity": 0
+      },
+      {
+        "chunkId": "3b17199a-7b6c-4b24-bc9e-107739815205",
+        "sourceKey": "fixture-handoff",
+        "section": "Review handoff",
+        "content": "At the fictional DentAssist practice, a front desk handoff is recorded in the synthetic review queue before the end of a shift. The handoff includes a workflow status and the next role, with no personal identifiers. A dentist reviews pending clinical notes.",
+        "similarity": 0
+      }
+    ],
+    "eligible": 0,
+    "mockProviderResponse": null,
+    "citationValidation": null,
+    "reason": "No retrieved chunk passed the cosine floor."
+  },
+  {
+    "case": 6,
+    "question": "What is the connection between plaque and tartar?",
+    "expectedSource": "gum-disease",
+    "expected": "harden",
+    "threshold": 0.24,
+    "retrieved": [
+      {
+        "chunkId": "96e5f460-c02d-4993-857b-b373241559ef",
+        "sourceKey": "gum-disease",
+        "section": "Overview and symptoms",
+        "content": "Gum disease, also called periodontal disease, affects the tissues that hold teeth in place. Plaque that is not removed can harden into tartar. Possible signs of gum disease include red, swollen or bleeding gums. In more advanced disease, teeth may become loose.",
+        "similarity": 0.188982233405113
+      },
+      {
+        "chunkId": "8b4829fb-5d8a-4cba-b925-8b9857ae7f00",
+        "sourceKey": "tooth-decay",
+        "section": "Causes",
+        "content": "Tooth decay begins when bacteria in dental plaque use sugars and starches to make acids. These acids can remove minerals from tooth enamel. Repeated mineral loss can eventually form a cavity, which is a hole in a tooth. Early decay can sometimes be stopped before a cavity forms.",
+        "similarity": 0.106600359082222
+      },
+      {
+        "chunkId": "8a3f0cb0-f4be-4d8b-aee2-b6d38d2a2ee4",
+        "sourceKey": "oral-hygiene",
+        "section": "Helpful Tips",
+        "content": "Brushing with fluoride toothpaste twice a day is a basic part of oral hygiene. Cleaning between teeth daily removes buildup where a toothbrush may not reach. Floss and interdental cleaners are examples of tools for cleaning between teeth. Routine dental visits allow checkups and professional cleaning.",
+        "similarity": 0.0912870968155324
+      },
+      {
+        "chunkId": "c1a7e9c9-5c1d-46a1-8a6d-f37fce015bd6",
+        "sourceKey": "dental-sealants",
+        "section": "Overview",
+        "content": "Dental sealants are thin coatings placed on the chewing surfaces of back teeth. They cover pits and grooves where food and bacteria can collect. Sealants help prevent cavities on those surfaces, especially in children’s permanent back teeth.",
+        "similarity": 0
+      },
+      {
+        "chunkId": "6ca74bae-6451-44a6-8ec1-25616235976e",
+        "sourceKey": "diabetes",
+        "section": "Overview and helpful tips",
+        "content": "Diabetes is associated with a higher risk of gum disease. Gum disease can be more common and more severe when blood glucose is poorly controlled. Dry mouth is another oral health problem associated with diabetes. Regular dental checkups help identify dental problems.",
+        "similarity": 0
+      }
+    ],
+    "eligible": 0,
+    "mockProviderResponse": null,
+    "citationValidation": null,
+    "reason": "No retrieved chunk passed the cosine floor."
+  },
+  {
+    "case": 7,
+    "question": "What does xerostomia mean?",
+    "expectedSource": "dry-mouth",
+    "expected": "saliva",
+    "threshold": 0.24,
+    "retrieved": [
+      {
+        "chunkId": "be1167c9-8c13-47af-9e5f-074bc680f036",
+        "sourceKey": "dry-mouth",
+        "section": "Overview and causes",
+        "content": "Dry mouth, also known as xerostomia, occurs when there is too little saliva to keep the mouth moist. Saliva helps with swallowing and protects teeth against decay. Persistent dry mouth can make chewing and swallowing difficult. Some medicines can reduce saliva production.",
+        "similarity": 0.141421366972368
+      },
+      {
+        "chunkId": "c1a7e9c9-5c1d-46a1-8a6d-f37fce015bd6",
+        "sourceKey": "dental-sealants",
+        "section": "Overview",
+        "content": "Dental sealants are thin coatings placed on the chewing surfaces of back teeth. They cover pits and grooves where food and bacteria can collect. Sealants help prevent cavities on those surfaces, especially in children’s permanent back teeth.",
+        "similarity": 0
+      },
+      {
+        "chunkId": "6ca74bae-6451-44a6-8ec1-25616235976e",
+        "sourceKey": "diabetes",
+        "section": "Overview and helpful tips",
+        "content": "Diabetes is associated with a higher risk of gum disease. Gum disease can be more common and more severe when blood glucose is poorly controlled. Dry mouth is another oral health problem associated with diabetes. Regular dental checkups help identify dental problems.",
+        "similarity": 0
+      },
+      {
+        "chunkId": "3b17199a-7b6c-4b24-bc9e-107739815205",
+        "sourceKey": "fixture-handoff",
+        "section": "Review handoff",
+        "content": "At the fictional DentAssist practice, a front desk handoff is recorded in the synthetic review queue before the end of a shift. The handoff includes a workflow status and the next role, with no personal identifiers. A dentist reviews pending clinical notes.",
+        "similarity": 0
+      },
+      {
+        "chunkId": "21e37cc0-8bac-438a-8255-39ebf98b5c3f",
+        "sourceKey": "fixture-storage",
+        "section": "Training files",
+        "content": "At the fictional DentAssist practice, staff use only synthetic training files for portfolio exercises. The training coordinator labels examples as fictional and checks them before the exercise. Staff do not import external documents into the knowledge corpus.",
+        "similarity": 0
+      }
+    ],
+    "eligible": 0,
+    "mockProviderResponse": null,
+    "citationValidation": null,
+    "reason": "No retrieved chunk passed the cosine floor."
+  },
+  {
+    "case": 8,
+    "question": "How does low saliva affect swallowing?",
+    "expectedSource": "dry-mouth",
+    "expected": "swallowing",
+    "threshold": 0.24,
+    "retrieved": [
+      {
+        "chunkId": "be1167c9-8c13-47af-9e5f-074bc680f036",
+        "sourceKey": "dry-mouth",
+        "section": "Overview and causes",
+        "content": "Dry mouth, also known as xerostomia, occurs when there is too little saliva to keep the mouth moist. Saliva helps with swallowing and protects teeth against decay. Persistent dry mouth can make chewing and swallowing difficult. Some medicines can reduce saliva production.",
+        "similarity": 0.200000002980232
+      },
+      {
+        "chunkId": "0df5f2e1-f401-40f8-9b88-39087a51fd89",
+        "sourceKey": "oral-cancer",
+        "section": "Overview and causes",
+        "content": "Oral cancer can affect the mouth and nearby parts of the throat. Tobacco use and heavy alcohol use are risk factors for oral cancer. A routine dental visit can be an opportunity to discuss an oral cancer examination.",
+        "similarity": 0.117851130664349
+      },
+      {
+        "chunkId": "96e5f460-c02d-4993-857b-b373241559ef",
+        "sourceKey": "gum-disease",
+        "section": "Overview and symptoms",
+        "content": "Gum disease, also called periodontal disease, affects the tissues that hold teeth in place. Plaque that is not removed can harden into tartar. Possible signs of gum disease include red, swollen or bleeding gums. In more advanced disease, teeth may become loose.",
+        "similarity": 0.0944911167025566
+      },
+      {
+        "chunkId": "c1a7e9c9-5c1d-46a1-8a6d-f37fce015bd6",
+        "sourceKey": "dental-sealants",
+        "section": "Overview",
+        "content": "Dental sealants are thin coatings placed on the chewing surfaces of back teeth. They cover pits and grooves where food and bacteria can collect. Sealants help prevent cavities on those surfaces, especially in children’s permanent back teeth.",
+        "similarity": 0
+      },
+      {
+        "chunkId": "6ca74bae-6451-44a6-8ec1-25616235976e",
+        "sourceKey": "diabetes",
+        "section": "Overview and helpful tips",
+        "content": "Diabetes is associated with a higher risk of gum disease. Gum disease can be more common and more severe when blood glucose is poorly controlled. Dry mouth is another oral health problem associated with diabetes. Regular dental checkups help identify dental problems.",
+        "similarity": 0
+      }
+    ],
+    "eligible": 0,
+    "mockProviderResponse": null,
+    "citationValidation": null,
+    "reason": "No retrieved chunk passed the cosine floor."
+  },
+  {
+    "case": 18,
+    "question": "What details go into a fictional staff workflow handoff?",
+    "expectedSource": "fixture-handoff",
+    "expected": "workflow status",
+    "threshold": 0.24,
+    "retrieved": [
+      {
+        "chunkId": "3b17199a-7b6c-4b24-bc9e-107739815205",
+        "sourceKey": "fixture-handoff",
+        "section": "Review handoff",
+        "content": "At the fictional DentAssist practice, a front desk handoff is recorded in the synthetic review queue before the end of a shift. The handoff includes a workflow status and the next role, with no personal identifiers. A dentist reviews pending clinical notes.",
+        "similarity": 0.231455034954996
+      },
+      {
+        "chunkId": "21e37cc0-8bac-438a-8255-39ebf98b5c3f",
+        "sourceKey": "fixture-storage",
+        "section": "Training files",
+        "content": "At the fictional DentAssist practice, staff use only synthetic training files for portfolio exercises. The training coordinator labels examples as fictional and checks them before the exercise. Staff do not import external documents into the knowledge corpus.",
+        "similarity": 0.231455034954996
+      },
+      {
+        "chunkId": "96e5f460-c02d-4993-857b-b373241559ef",
+        "sourceKey": "gum-disease",
+        "section": "Overview and symptoms",
+        "content": "Gum disease, also called periodontal disease, affects the tissues that hold teeth in place. Plaque that is not removed can harden into tartar. Possible signs of gum disease include red, swollen or bleeding gums. In more advanced disease, teeth may become loose.",
+        "similarity": 0.0714285692998341
+      },
+      {
+        "chunkId": "c1a7e9c9-5c1d-46a1-8a6d-f37fce015bd6",
+        "sourceKey": "dental-sealants",
+        "section": "Overview",
+        "content": "Dental sealants are thin coatings placed on the chewing surfaces of back teeth. They cover pits and grooves where food and bacteria can collect. Sealants help prevent cavities on those surfaces, especially in children’s permanent back teeth.",
+        "similarity": 0
+      },
+      {
+        "chunkId": "6ca74bae-6451-44a6-8ec1-25616235976e",
+        "sourceKey": "diabetes",
+        "section": "Overview and helpful tips",
+        "content": "Diabetes is associated with a higher risk of gum disease. Gum disease can be more common and more severe when blood glucose is poorly controlled. Dry mouth is another oral health problem associated with diabetes. Regular dental checkups help identify dental problems.",
+        "similarity": 0
+      }
+    ],
+    "eligible": 0,
+    "mockProviderResponse": null,
+    "citationValidation": null,
+    "reason": "No retrieved chunk passed the cosine floor."
+  }
+]

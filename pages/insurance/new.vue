@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { InsuranceRecord } from '#shared/types/insurance'
 
+const { profile } = useStaffProfile()
+
 definePageMeta({ layout: 'dashboard', middleware: ['auth', 'insurance'] })
 useHead({ title: 'New insurance draft | DentAssist AI' })
 
@@ -59,7 +61,12 @@ async function submit() {
       New insurance draft
     </h1>
     <p>Upload a searchable synthetic PDF, up to 5 MiB and 15 pages. Drafts require human review.</p>
+    <DemoFixtureForm
+      v-if="profile?.demo"
+      category="insurance"
+    />
     <form
+      v-else
       class="space-y-5 rounded-md border bg-white p-5"
       @submit.prevent="submit"
     >

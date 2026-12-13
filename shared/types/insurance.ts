@@ -1,6 +1,7 @@
 import type { ClinicalStatus } from '../schemas/clinical'
-import type { InsuranceDraft, InsuranceEvidence, InsuranceWarning } from '../schemas/insurance'
+import type { InsuranceDraft, InsuranceEvidence, InsuranceValues, InsuranceWarning } from '../schemas/insurance'
 import type { ClinicalDocument } from './clinical'
+import type { ReviewDetail } from './review'
 
 export interface InsuranceSummary {
   id: string
@@ -11,6 +12,7 @@ export interface InsuranceSummary {
   patientCode: string
   filename: string
   status: ClinicalStatus
+  version: number
   createdAt: string
   provider: string | null
 }
@@ -20,5 +22,6 @@ export interface InsuranceRecord extends InsuranceSummary {
   evidence: Record<string, InsuranceEvidence[]>
   warnings: InsuranceWarning[]
   source: ClinicalDocument
-  requiresReview: true
+  requiresReview: boolean
+  review: ReviewDetail<InsuranceValues>
 }

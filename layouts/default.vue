@@ -1,13 +1,17 @@
+<script setup lang="ts">
+const demo = useRuntimeConfig().public.demoEnabled
+</script>
+
 <template>
   <div class="flex min-h-screen flex-col">
     <header class="border-b border-slate-200 bg-white">
       <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
         <CommonAppBrand />
         <NuxtLink
-          to="/login"
+          :to="demo ? '/demo' : '/login'"
           class="rounded-md px-3 py-2 text-sm font-medium text-teal-800 hover:bg-teal-50"
         >
-          Staff sign in
+          {{ demo ? 'Try the demo' : 'Staff sign in' }}
         </NuxtLink>
       </div>
     </header>

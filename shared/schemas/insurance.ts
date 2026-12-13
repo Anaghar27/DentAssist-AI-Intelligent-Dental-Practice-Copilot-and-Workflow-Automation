@@ -48,6 +48,13 @@ function consistent(value: z.infer<typeof valuesSchema>) {
   return (!start || !end || start <= end) && (value.planType === 'other') === (value.otherPlanTypeLabel !== null)
 }
 
+export const reviewedInsuranceSchema = valuesSchema.refine(consistent)
+
+export function insuranceReviewValues(draft: InsuranceDraft): InsuranceValues {
+  const { schemaVersion, parserVersion, normalizationVersion, missingFields, ...values } = draft
+  return values
+}
+
 export const insuranceFieldPaths = Object.keys(valuesSchema.shape).flatMap((field) => {
   if (field === 'inNetwork' || field === 'outOfNetwork') return Object.keys(tierSchema.shape).map(key => `${field}.${key}`)
   if (field === 'benefitPeriod') return Object.keys(valuesSchema.shape.benefitPeriod.shape).map(key => `${field}.${key}`)

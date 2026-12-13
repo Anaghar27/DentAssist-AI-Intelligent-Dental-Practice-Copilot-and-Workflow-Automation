@@ -83,12 +83,13 @@ metadata. Restrict access to application and proxy logs so these URLs are never 
 
 The AWS adapter requires S3 versioning and binds all reads and GET signatures to the exact
 verified VersionId. Actual length, SHA-256, MIME, and UTF-8 are checked at completion and before
-extraction. PUT signs content type, SHA-256 checksum, and SSE-S3. A PUT URL is reusable during its
-window and is not an upload size filter. Large or repeated uploads can incur storage costs.
+extraction. Each PUT signs the exact reserved length, MIME type, checksum, SSE-S3, and
+`If-None-Match: *`. A successful PUT cannot be repeated while that key exists. Completion is
+idempotent and preserves the first verified version.
 
 For an authorized live test, an operator must provision a private versioned demo bucket or prefix
 with Block Public Access, SSE-S3 and HTTPS-only bucket policy. Restrict CORS to the exact demo
-origin with PUT and GET and the returned signed headers. Use a least-privilege server identity
+origin with PUT and GET and the returned signed headers, including `If-None-Match` for TXT and PDF. Use a least-privilege server identity
 with `s3:GetBucketVersioning` scoped to the bucket and `s3:PutObject`, `s3:GetObject`, and
 `s3:GetObjectVersion` scoped to the demo prefix. Use the AWS SDK credential chain and an
 authorized account model with OpenAI JSON Schema support. Set the documented `NUXT_*` values
@@ -98,7 +99,7 @@ non-loopback database. Live settings fail closed. Do not enable live modes until
 Use a separately authorized operator cleanup task to identify aged pending/rejected sources and
 orphaned object versions. Exclude every verified version referenced in PostgreSQL, including
 noncurrent versions. Never apply an unconditional noncurrent-version expiration rule to this
-prefix. There is no automated cleanup or application-level quota in M2.
+prefix. The current application has a PostgreSQL resource quota. Production cleanup remains a release task.
 
 OpenAI prompts, raw output and transcript bytes are excluded from logs. Draft facts are accepted
 only with exact, role-matched evidence from the transcript. A quote alone cannot establish clinical
@@ -121,5 +122,5 @@ values require human review. These extracts cannot establish coverage, eligibili
 
 Clinical and insurance inference share the server-only `NUXT_OPENAI_API_KEY`. Live use requires
 approval and access to a model that supports Structured Outputs. Insurance can have its own
-model setting or use the configured clinical model. Public deployment remains blocked by the Nuxt 3
-lifecycle and unresolved npm advisories tracked in the milestone handoffs.
+model setting or use the configured clinical model. The [deployment readiness report](deployment/readiness.md)
+tracks the remaining dependency and public-demo isolation gates.

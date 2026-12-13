@@ -1,12 +1,13 @@
 import { Pool } from 'pg'
 import type { H3Event } from 'h3'
 import { ApiError, forbidden, notFound } from '../utils/errors'
+import { isSupavisor, writerConnectionAllowed } from './writer-connection'
 
 let pool: Pool | undefined
 
 type Operation = 'reserve' | 'storage' | 'verify' | 'reject' | 'claim' | 'start_run' | 'succeed' | 'fail'
 
-export function clinicalWriter(event: H3Event, actor: string, category: 'clinical' | 'insurance' = 'clinical') {
+function writerPool(event: H3Event) {
   const url = useRuntimeConfig(event).clinicalWriterUrl
   if (!url) throw new ApiError('UNAVAILABLE')
   if (!pool) {
@@ -17,19 +18,23 @@ export function clinicalWriter(event: H3Event, actor: string, category: 'clinica
     catch {
       throw new ApiError('UNAVAILABLE')
     }
-    if (!['postgres:', 'postgresql:'].includes(connection.protocol)
-      || !/^dentassist_m2_[a-z\d_]+$/.test(connection.username)
-      || !connection.password
-      || (!['localhost', '127.0.0.1', '[::1]'].includes(connection.hostname) && connection.searchParams.get('sslmode') !== 'verify-full')) {
-      throw new ApiError('UNAVAILABLE')
-    }
-    pool = new Pool({ connectionString: url, max: 4, connectionTimeoutMillis: 3500, statement_timeout: 5000, query_timeout: 6000 })
+    if (!writerConnectionAllowed(connection)) throw new ApiError('UNAVAILABLE')
+    const pooled = isSupavisor(connection)
+    pool = new Pool({
+      connectionString: url, max: pooled ? 2 : 4, idleTimeoutMillis: 10_000, allowExitOnIdle: true,
+      connectionTimeoutMillis: 3500, statement_timeout: pooled ? undefined : 5000, query_timeout: 6000,
+    })
     // An idle PostgreSQL socket may be closed during a local database restart.
     pool.on('error', () => {})
   }
+  return pool
+}
+
+export function clinicalWriter(event: H3Event, actor: string, category: 'clinical' | 'insurance' = 'clinical') {
+  const connection = writerPool(event)
   return async function write<T>(operation: Operation, payload: Record<string, unknown>): Promise<T> {
     try {
-      const result = await pool!.query<{ result: T }>(
+      const result = await connection.query<{ result: T }>(
         category === 'clinical'
           ? 'select private.clinical_write($1::uuid, $2::text, $3::jsonb) as result'
           : 'select private.insurance_write($1::uuid, $2::text, $3::jsonb) as result',
@@ -41,8 +46,53 @@ export function clinicalWriter(event: H3Event, actor: string, category: 'clinica
       const code = (error as { code?: string } | null)?.code
       if (code === '42501') throw forbidden()
       if (code === 'P0002') throw notFound()
+      if (code === 'DA001') throw new ApiError('RATE_LIMITED')
       if (code === '55000') throw new ApiError('CONFLICT')
       throw new ApiError('UNAVAILABLE', 'Draft persistence is unavailable.')
     }
+  }
+}
+
+type QuotaOperation = 'reserve' | 'complete' | 'download' | 'parse_source' | 'generate' | 'openai_attempt'
+
+export async function consumeResourceQuota(
+  event: H3Event, actor: string, category: 'clinical' | 'insurance', operation: QuotaOperation,
+) {
+  try {
+    await writerPool(event).query('select private.consume_resource_quota($1::uuid, $2::text, $3::text)', [actor, category, operation])
+  }
+  catch (error) {
+    const code = (error as { code?: string } | null)?.code
+    if (code === '42501') throw forbidden()
+    if (code === 'DA001') throw new ApiError('RATE_LIMITED')
+    if (code === 'DA002') throw new ApiError('UNAVAILABLE', 'Live inference is disabled.')
+    throw new ApiError('UNAVAILABLE', 'Resource quota is unavailable.')
+  }
+}
+
+export async function openDemoWorkspace(event: H3Event, actor: string, role: string) {
+  try {
+    await writerPool(event).query('select private.open_demo_workspace($1::uuid, $2::text)', [actor, role])
+  }
+  catch (error) {
+    const code = (error as { code?: string } | null)?.code
+    if (code === '42501') throw forbidden('This demo session is unavailable.')
+    if (code === 'DA001') throw new ApiError('RATE_LIMITED', 'The demo is at capacity. Try again later.')
+    throw new ApiError('UNAVAILABLE', 'The demo is unavailable.')
+  }
+}
+
+export async function demoFixtureSource(event: H3Event, actor: string, category: string, patient: string, fixture: object) {
+  try {
+    const result = await writerPool(event).query<{ id: string }>(
+      'select private.demo_fixture_source($1::uuid, $2::text, $3::uuid, $4::jsonb) as id', [actor, category, patient, JSON.stringify(fixture)],
+    )
+    return result.rows[0]!.id
+  }
+  catch (error) {
+    const code = (error as { code?: string } | null)?.code
+    if (code === '42501') throw forbidden()
+    if (code === 'DA001') throw new ApiError('RATE_LIMITED')
+    throw new ApiError('UNAVAILABLE', 'The fixture source is unavailable.')
   }
 }

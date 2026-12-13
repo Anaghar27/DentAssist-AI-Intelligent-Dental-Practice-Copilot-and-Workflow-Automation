@@ -1,3 +1,4 @@
+import { getRequestHeader, getRequestURL } from 'h3'
 import { randomUUID } from 'node:crypto'
 import type { H3Event } from 'h3'
 import { ZodError } from 'zod'
@@ -92,11 +93,16 @@ export function getRequestId(event: H3Event): string {
   return context.requestId
 }
 
-function logUnexpected(error: unknown, requestId: string, path: string) {
-  // Log only a non-sensitive summary: no request bodies, tokens or row contents.
-  const name = error instanceof Error ? error.name : typeof error
-  const code = (error as { code?: unknown } | null)?.code
-  console.error(`[api] unexpected error requestId=${requestId} path=${path} name=${name}${typeof code === 'string' ? ` code=${code}` : ''}`)
+function requireSameOriginMutation(event: H3Event) {
+  if (!['POST', 'PATCH', 'PUT', 'DELETE'].includes(event.method)) return
+  const site = getRequestHeader(event, 'sec-fetch-site')
+  if (site === 'cross-site' || site === 'same-site') throw forbidden()
+  const origin = getRequestHeader(event, 'origin')
+  if (origin !== undefined) {
+    const configured = useRuntimeConfig(event).trustedWebOrigin
+    const expected = configured || getRequestURL(event).origin
+    if (origin !== expected) throw forbidden()
+  }
 }
 
 /**
@@ -110,12 +116,13 @@ export function defineApiHandler<T>(handler: (event: H3Event) => Promise<T> | T)
       'x-request-id': requestId,
     })
     try {
+      requireSameOriginMutation(event)
       const data = await handler(event)
       return { success: true, data, requestId }
     }
     catch (error) {
       const { status, body } = toErrorResponse(error, requestId)
-      if (status >= 500) logUnexpected(error, requestId, event.path.split('?')[0] ?? '')
+      if (status >= 500) console.error(`[api] requestId=${requestId} status=${status} code=${body.error.code}`)
       setResponseStatus(event, status)
       return body
     }

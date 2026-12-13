@@ -23,12 +23,17 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     clinicalWriterUrl: '',
+    public: { demoEnabled: false, turnstileSiteKey: '' },
     storageProviderMode: 'mock',
     awsRegion: '',
     awsS3Bucket: '',
     awsS3Prefix: '',
+    awsRoleArn: '',
+    awsOidcAudience: '',
     aiProviderMode: 'mock',
     openaiApiKey: '',
+    inferenceDisabled: false,
+    trustedWebOrigin: '',
     openaiClinicalModel: '',
     clinicalDeadlineMs: 30000,
     clinicalMockScenario: '',
@@ -50,14 +55,20 @@ export default defineNuxtConfig({
       headers: {
         'x-frame-options': 'DENY',
         'x-content-type-options': 'nosniff',
-        'referrer-policy': 'strict-origin-when-cross-origin',
+        'referrer-policy': 'no-referrer',
       },
     },
   },
 
   compatibilityDate: '2026-12-12',
 
-  nitro: { externals: { traceInclude: [createRequire(import.meta.url).resolve('unpdf/pdfjs')] } },
+  nitro: {
+    externals: { traceInclude: [createRequire(import.meta.url).resolve('unpdf/pdfjs')] },
+    serverAssets: [
+      { baseName: 'demo-clinical', dir: './data/synthetic-transcripts', pattern: '**/clinical-001.txt' },
+      { baseName: 'demo-insurance', dir: './data/synthetic-insurance', pattern: '**/cedar.pdf' },
+    ],
+  },
 
   typescript: {
     strict: true,

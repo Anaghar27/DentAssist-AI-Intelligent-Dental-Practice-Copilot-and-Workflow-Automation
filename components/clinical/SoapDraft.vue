@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import type { ClinicalDraft, ClinicalWarning, SourceEvidence } from '#shared/schemas/clinical'
+import type { ClinicalWarning, SourceEvidence } from '#shared/schemas/clinical'
+
+import type { ReviewedClinical } from '#shared/schemas/review'
 
 const props = defineProps<{
-  draft: ClinicalDraft
+  draft: ReviewedClinical
   evidence: SourceEvidence[]
   warnings: ClinicalWarning[]
 }>()

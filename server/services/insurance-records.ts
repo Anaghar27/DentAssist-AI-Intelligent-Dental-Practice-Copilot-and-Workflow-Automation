@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import { z } from 'zod'
 import { clinicalStatus } from '../../shared/schemas/clinical'
-import { INSURANCE_SCHEMA_VERSION, LEGACY_INSURANCE_NORMALIZATION_VERSION, insuranceDraft, insuranceEvidence, insuranceWarning, type insuranceExtract, type insuranceQuery } from '../../shared/schemas/insurance'
+import { INSURANCE_SCHEMA_VERSION, LEGACY_INSURANCE_NORMALIZATION_VERSION, insuranceDraft, insuranceEvidence, insuranceWarning, reviewedInsuranceSchema, type insuranceExtract, type insuranceQuery } from '../../shared/schemas/insurance'
 import type { InsuranceRecord, InsuranceSummary } from '../../shared/types/insurance'
 import { INSURANCE_PROMPT_VERSION } from '../prompts/insurance'
 import { createOpenAIInsuranceProvider, createMockInsuranceProvider } from '../providers/insurance-ai'
@@ -9,13 +9,14 @@ import { requireStaff, type StaffContext } from '../utils/auth'
 import { ApiError, internalError, notFound } from '../utils/errors'
 import { totalPages } from '../utils/patients'
 import { requireCapability } from '../utils/permissions'
-import { clinicalWriter } from './clinical-writer'
+import { clinicalWriter, consumeResourceQuota } from './clinical-writer'
 import { documentSummary, privateVerifiedSource, sourceStorage, verifyPdfBytes, visibleDocument, visiblePatient } from './documents'
 import { groundInsurance } from './insurance-grounding'
-import { extractWithDeadline } from './provider-deadline'
+import { reviewDetail } from './reviews'
+import { extractWithDeadline, requireInferenceAvailable } from './provider-deadline'
 import { sha256 } from './source-validation'
 
-const FIELDS = 'id,created_at,workflows!inner(id,patient_id,document_id,status,patients!inner(display_name,patient_code),documents!inner(original_filename),ai_runs(provider,task_type,status))'
+const FIELDS = 'id,created_at,workflows!inner(id,patient_id,document_id,status,version,patients!inner(display_name,patient_code),documents!inner(original_filename),ai_runs(provider,task_type,status))'
 const evidenceMap = z.record(z.string(), insuranceEvidence.array().max(12))
 
 interface SummaryRow {
@@ -26,6 +27,7 @@ interface SummaryRow {
     patient_id: string
     document_id: string
     status: string
+    version: number
     patients: { display_name: string, patient_code: string }
     documents: { original_filename: string }
     ai_runs: { provider: string, task_type: string, status: string }[]
@@ -37,7 +39,7 @@ function summary(row: SummaryRow): InsuranceSummary {
   return {
     id: row.id, workflowId: flow.id, patientId: flow.patient_id, documentId: flow.document_id,
     patientName: flow.patients.display_name, patientCode: flow.patients.patient_code, filename: flow.documents.original_filename,
-    status: clinicalStatus.parse(flow.status), createdAt: row.created_at,
+    status: clinicalStatus.parse(flow.status), version: flow.version, createdAt: row.created_at,
     provider: flow.ai_runs.find(run => run.status === 'succeeded' && run.task_type === 'insurance_extraction')?.provider ?? null,
   }
 }
@@ -62,24 +64,29 @@ export async function listInsurance(staff: StaffContext, query: z.infer<typeof i
 
 export async function insuranceRecord(staff: StaffContext, id: string): Promise<InsuranceRecord> {
   const { data, error } = await staff.client.from('insurance_records')
-    .select(`${FIELDS},extracted_data,field_evidence,validation_warnings`).eq('id', id).maybeSingle()
+    .select(`${FIELDS},extracted_data,reviewed_data,field_evidence,validation_warnings`).eq('id', id).maybeSingle()
   if (error) throw internalError()
   if (!data) throw notFound('Insurance draft not found.')
   const item = summary(data)
-  const source = await visibleDocument(staff, item.documentId, 'insurance_pdf')
+  const [source, review] = await Promise.all([
+    visibleDocument(staff, item.documentId, 'insurance_pdf'),
+    reviewDetail(staff, item.workflowId, item.version, item.status, data.reviewed_data, reviewedInsuranceSchema),
+  ])
   return {
     ...item,
     draft: insuranceDraft.safeParse(data.extracted_data).data ?? null,
     evidence: evidenceMap.safeParse(data.field_evidence).data ?? {},
     warnings: insuranceWarning.array().safeParse(data.validation_warnings).data ?? [],
     source: documentSummary(source),
-    requiresReview: true,
+    requiresReview: review.approved === null,
+    review,
   }
 }
 
 export async function insuranceSource(event: H3Event, staff: StaffContext, id: string) {
   const record = await insuranceRecord(staff, id)
   const row = await visibleDocument(staff, record.documentId, 'insurance_pdf')
+  await consumeResourceQuota(event, staff.profile.id, 'insurance', 'parse_source')
   const storage = sourceStorage(event, 'insurance_pdf')
   const source = await privateVerifiedSource(event, staff, row, storage)
   const normalization = record.draft?.normalizationVersion ?? LEGACY_INSURANCE_NORMALIZATION_VERSION
@@ -88,13 +95,15 @@ export async function insuranceSource(event: H3Event, staff: StaffContext, id: s
 }
 
 export async function extractInsurance(event: H3Event, staff: StaffContext, input: z.infer<typeof insuranceExtract>) {
+  const config = useRuntimeConfig(event)
+  requireInferenceAvailable(config.insuranceProviderMode, config.inferenceDisabled)
   await visiblePatient(staff, input.patientId)
   const row = await visibleDocument(staff, input.documentId, 'insurance_pdf')
   if (row.patient_id !== input.patientId) throw notFound('Source not found for this patient.')
   const storage = sourceStorage(event, 'insurance_pdf')
   if (row.upload_status !== 'verified' || row.storage_mode !== storage.mode) throw new ApiError('CONFLICT', 'Verify this PDF before extraction.')
+  await consumeResourceQuota(event, staff.profile.id, 'insurance', 'generate')
   const source = await privateVerifiedSource(event, staff, row, storage)
-  const config = useRuntimeConfig(event)
   const requestedModel = config.insuranceProviderMode === 'openai'
     ? config.openaiInsuranceModel || config.openaiClinicalModel
     : null
@@ -132,8 +141,9 @@ export async function extractInsurance(event: H3Event, staff: StaffContext, inpu
     await write('start_run', { workflowId, provider: provider.name, model: provider.model,
       promptVersion: INSURANCE_PROMPT_VERSION, schemaVersion: INSURANCE_SCHEMA_VERSION })
     started = performance.now()
-    const response = await extractWithDeadline(provider, pages, deadline, () => {
-      attempts++
+    const response = await extractWithDeadline(provider, pages, deadline, async (signal) => {
+      if (provider.name === 'openai') await consumeResourceQuota(event, staff.profile.id, 'insurance', 'openai_attempt')
+      if (!signal.aborted) attempts++
     })
     usage = response
     const run = metrics()

@@ -32,3 +32,7 @@ npm-debug.log*
 # Local browser test artifacts
 playwright-report/
 test-results/
+
+# Local cloud CLI state and profiles
+.vercel/
+.aws/

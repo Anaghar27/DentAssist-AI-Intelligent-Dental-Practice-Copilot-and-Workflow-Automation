@@ -1,4 +1,6 @@
 import type { ClinicalDraft, ClinicalStatus, ClinicalWarning, SourceEvidence } from '../schemas/clinical'
+import type { ReviewedClinical } from '../schemas/review'
+import type { ReviewDetail } from './review'
 
 export interface ClinicalDocument {
   id: string
@@ -25,7 +27,8 @@ export interface ClinicalSummary {
 
 export interface ClinicalNote extends ClinicalSummary {
   generatedNote: ClinicalDraft | null
-  requiresReview: true
+  requiresReview: boolean
+  review: ReviewDetail<ReviewedClinical>
   evidence: SourceEvidence[]
   warnings: ClinicalWarning[]
   source: ClinicalDocument

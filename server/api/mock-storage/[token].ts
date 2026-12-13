@@ -6,11 +6,12 @@ import { ApiError, notFound } from '../../utils/errors'
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'cache-control', 'private, no-store')
   try {
-    if (useRuntimeConfig(event).storageProviderMode !== 'mock') throw notFound()
+    const config = useRuntimeConfig(event)
+    if (config.public.demoEnabled || config.storageProviderMode !== 'mock') throw notFound()
     const ticket = mockStorage.authorize(getRouterParam(event, 'token') ?? '', getMethod(event))
     const format = storageFormat(ticket.key)
     if (ticket.method === 'PUT') {
-      mockStorage.upload(ticket, getRequestHeaders(event), await boundedBody(event, ticket.sizeBytes ?? format.limit))
+      mockStorage.upload(ticket, getRequestHeaders(event), await boundedBody(event, ticket.sizeBytes))
       return sendNoContent(event, 200)
     }
     setResponseHeader(event, 'content-type', format.downloadMime)

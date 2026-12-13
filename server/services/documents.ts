@@ -1,18 +1,19 @@
+import { awsCredentialsProvider } from '@vercel/oidc-aws-credentials-provider'
 import type { H3Event } from 'h3'
 import type { z } from 'zod'
 import { type DocumentType, SIGNED_URL_SECONDS, type documentQuery, type uploadRequest } from '../../shared/schemas/clinical'
 import type { InsuranceNormalization } from '../../shared/schemas/insurance'
 import type { ClinicalDocument } from '../../shared/types/clinical'
 import type { Database } from '../../shared/types/database'
+import { demoStorage } from '../providers/demo-fixtures'
 import { createS3Storage } from '../providers/s3'
 import { mockStorage } from '../providers/mock-storage'
 import { storageFormat, type StorageProvider } from '../providers/storage'
 import { type StaffContext, requireStaff } from '../utils/auth'
-import { ApiError, internalError, notFound } from '../utils/errors'
-import { limitInsuranceRequests } from '../utils/insurance-rate'
+import { ApiError, forbidden, internalError, notFound } from '../utils/errors'
 import { requireCapability } from '../utils/permissions'
 import { totalPages } from '../utils/patients'
-import { clinicalWriter } from './clinical-writer'
+import { clinicalWriter, consumeResourceQuota } from './clinical-writer'
 import { parseInsurancePdf } from './insurance-pdf'
 import { sha256, validateText } from './source-validation'
 
@@ -38,9 +39,18 @@ let s3: StorageProvider | undefined
 let insuranceS3: StorageProvider | undefined
 export function sourceStorage(event: H3Event, type = 'clinical_transcript'): StorageProvider {
   const config = useRuntimeConfig(event)
+  if (config.public.demoEnabled) return demoStorage
   if (config.storageProviderMode === 'mock') return mockStorage.provider
   if (config.storageProviderMode === 's3') {
-    const { awsRegion, awsS3Bucket, awsS3Prefix } = config
+    const { awsRegion, awsS3Bucket, awsS3Prefix, awsRoleArn, awsOidcAudience } = config
+    if (process.env.VERCEL === '1') {
+      if (!/^arn:aws:iam::[0-9]{12}:role\/[\w+=,.@/-]+$/.test(awsRoleArn) || !awsOidcAudience) {
+        throw new ApiError('UNAVAILABLE', 'Federated storage credentials are required.')
+      }
+      return s3 ??= createS3Storage(awsRegion, awsS3Bucket, awsS3Prefix, awsCredentialsProvider({
+        roleArn: awsRoleArn, audience: awsOidcAudience,
+      }))
+    }
     if (type === 'insurance_pdf') {
       const profile = 'dentassist-ai-storage'
       if (process.env.AWS_PROFILE !== profile) throw new ApiError('UNAVAILABLE', 'The restricted insurance storage profile is required.')
@@ -103,14 +113,15 @@ interface PrivateSource {
 }
 
 export async function reserveUpload(event: H3Event, staff: StaffContext, input: z.infer<typeof uploadRequest>) {
+  if (staff.profile.demo) throw forbidden('Choose a supplied demo fixture.')
   requireCapability(staff.profile, documentCapability(input.documentType))
   await visiblePatient(staff, input.patientId)
   const insurance = input.documentType === 'insurance_pdf'
-  if (insurance) limitInsuranceRequests(staff.profile.id, 'reserve')
   const format = storageFormat(insurance ? 'insurance/' : 'clinical/')
   if (input.sizeBytes > format.limit) throw new ApiError('PAYLOAD_TOO_LARGE')
   const expectedExtension = insurance ? /\.pdf$/i : /\.txt$/i
   if (!expectedExtension.test(input.filename) || input.mimeType.toLowerCase() !== format.mime) throw new ApiError('UNSUPPORTED_MEDIA_TYPE')
+  await consumeResourceQuota(event, staff.profile.id, insurance ? 'insurance' : 'clinical', 'reserve')
   const storage = sourceStorage(event, input.documentType)
   const write = sourceWriter(event, staff, input.documentType)
   const source = await write<{ id: string, key: string }>('reserve', { ...input, storageMode: storage.mode })
@@ -147,6 +158,7 @@ export async function completeDocument(event: H3Event, staff: StaffContext, id: 
   const target = { documentId: id, storageMode: storage.mode }
   let source = await write<PrivateSource>('storage', target)
   if (source.uploadStatus === 'pending') {
+    await consumeResourceQuota(event, staff.profile.id, row.document_type === 'insurance_pdf' ? 'insurance' : 'clinical', 'complete')
     let version: string
     try {
       const verify = row.document_type === 'insurance_pdf' ? verifyPdfBytes : verifyBytes
@@ -175,6 +187,7 @@ export async function privateVerifiedSource(event: H3Event, staff: StaffContext,
 
 export async function downloadSource(event: H3Event, staff: StaffContext, id: string) {
   const row = await visibleDocument(staff, id, null)
+  await consumeResourceQuota(event, staff.profile.id, row.document_type === 'insurance_pdf' ? 'insurance' : 'clinical', 'download')
   const storage = sourceStorage(event, row.document_type)
   const source = await privateVerifiedSource(event, staff, row, storage)
   return { downloadUrl: await storage.signDownload(source.key, source.version), expiresInSeconds: SIGNED_URL_SECONDS }

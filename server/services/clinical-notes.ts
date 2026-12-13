@@ -1,15 +1,17 @@
 import type { H3Event } from 'h3'
 import type { z } from 'zod'
 import { clinicalStatus, draftSchema, evidenceSchema, warningSchema, type generationRequest, type noteQuery } from '../../shared/schemas/clinical'
+import { reviewedClinicalSchema } from '../../shared/schemas/review'
 import type { ClinicalNote, ClinicalSummary } from '../../shared/types/clinical'
 import { CLINICAL_PROMPT_VERSION } from '../prompts/clinical'
 import { createMockClinicalProvider, createOpenAIProvider, type ProviderOutput } from '../providers/clinical-ai'
 import type { StaffContext } from '../utils/auth'
 import { ApiError, internalError, notFound } from '../utils/errors'
 import { totalPages } from '../utils/patients'
-import { clinicalWriter } from './clinical-writer'
+import { clinicalWriter, consumeResourceQuota } from './clinical-writer'
 import { documentSummary, privateVerifiedSource, sourceStorage, verifyBytes, visibleDocument, visiblePatient } from './documents'
-import { extractWithDeadline } from './provider-deadline'
+import { extractWithDeadline, requireInferenceAvailable } from './provider-deadline'
+import { reviewDetail } from './reviews'
 import { groundDraft } from './soap'
 import { encodeTranscript, sha256 } from './source-validation'
 
@@ -43,22 +45,24 @@ export async function listClinicalNotes(staff: StaffContext, query: z.infer<type
 
 export async function clinicalNote(staff: StaffContext, id: string): Promise<ClinicalNote> {
   const { data, error } = await staff.client.from('clinical_notes')
-    .select(`${NOTE_FIELDS},generated_note,source_evidence,validation_warnings,workflows!inner(${FLOW_FIELDS})`)
+    .select(`${NOTE_FIELDS},generated_note,reviewed_note,source_evidence,validation_warnings,workflows!inner(${FLOW_FIELDS})`)
     .eq('id', id).maybeSingle()
   if (error) throw internalError()
   if (!data) throw notFound('Note not found.')
   const summary = noteSummary(data)
-  const [source, run] = await Promise.all([
+  const [source, run, review] = await Promise.all([
     visibleDocument(staff, summary.documentId),
     staff.client.from('ai_runs').select('provider').eq('workflow_id', summary.workflowId).eq('task_type', 'clinical_soap')
       .eq('status', 'succeeded').limit(1).maybeSingle(),
+    reviewDetail(staff, summary.workflowId, summary.version, summary.status, data.reviewed_note, reviewedClinicalSchema),
   ])
   if (run.error) throw internalError()
   const draft = draftSchema.safeParse(data.generated_note)
   return {
     ...summary,
     generatedNote: draft.success ? draft.data : null,
-    requiresReview: true,
+    requiresReview: review.approved === null,
+    review,
     evidence: evidenceSchema.array().safeParse(data.source_evidence).data ?? [],
     warnings: warningSchema.array().safeParse(data.validation_warnings).data ?? [],
     source: documentSummary(source),
@@ -76,6 +80,8 @@ interface ClaimedGeneration {
 type Claim = ClaimedGeneration | { outcome: string, noteId?: string }
 
 export async function generateClinicalNote(event: H3Event, staff: StaffContext, input: z.infer<typeof generationRequest>) {
+  const config = useRuntimeConfig(event)
+  requireInferenceAvailable(config.aiProviderMode, config.inferenceDisabled)
   await visiblePatient(staff, input.patientId)
   const storage = sourceStorage(event)
   const row = input.documentId ? await visibleDocument(staff, input.documentId) : null
@@ -84,7 +90,7 @@ export async function generateClinicalNote(event: H3Event, staff: StaffContext, 
   }
   const bytes = input.transcript === undefined ? null : encodeTranscript(input.transcript)
   const checksum = bytes ? sha256(bytes) : null
-  const config = useRuntimeConfig(event)
+  await consumeResourceQuota(event, staff.profile.id, 'clinical', 'generate')
   const requestHash = sha256(JSON.stringify([storage.mode, config.aiProviderMode, input.patientId, row ? 'document' : 'paste', row?.id ?? checksum]))
   const write = clinicalWriter(event, staff.profile.id)
   const result = await write<Claim>('claim', {
@@ -130,8 +136,9 @@ export async function generateClinicalNote(event: H3Event, staff: StaffContext, 
 
     await write('start_run', { workflowId, provider: provider.name, model: provider.model, promptVersion: CLINICAL_PROMPT_VERSION })
     started = performance.now()
-    usage = await extractWithDeadline(provider, text, deadline, () => {
-      attempts++
+    usage = await extractWithDeadline(provider, text, deadline, async (signal) => {
+      if (provider.name === 'openai') await consumeResourceQuota(event, staff.profile.id, 'clinical', 'openai_attempt')
+      if (!signal.aborted) attempts++
     })
     const metrics = runMetrics()
     const draft = groundDraft(usage.raw, text)

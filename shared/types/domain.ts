@@ -5,6 +5,7 @@ export interface StaffProfile {
   fullName: string
   role: StaffRole
   isActive: boolean
+  demo?: boolean
 }
 
 export const AGE_GROUPS = ['child', 'teen', 'adult', 'senior'] as const

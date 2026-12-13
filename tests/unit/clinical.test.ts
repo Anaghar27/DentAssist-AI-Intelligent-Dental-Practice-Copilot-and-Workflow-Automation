@@ -87,12 +87,13 @@ it('mock storage issues expiring method-bound URLs and immutable versions', asyn
   const key = 'clinical/example.txt'
   const first = Buffer.from(text)
   const second = Buffer.from(text + '\nDentist: Plan: Return for review')
-  const version = await storage.provider.put({ key, checksum: sha256(first) }, first)
+  const version = await storage.provider.put({ key, checksum: sha256(first), sizeBytes: first.length }, first)
   const url = await storage.provider.signDownload(key, version)
   const token = url.split('/').at(-1)!
   expect(() => storage.authorize(token, 'PUT')).toThrow()
-  await storage.provider.put({ key, checksum: sha256(second) }, second)
-  expect((await storage.provider.head(key)).version).not.toBe(version)
+  await expect(storage.provider.put({ key, checksum: sha256(second), sizeBytes: second.length }, second))
+    .rejects.toMatchObject({ code: 'PRECONDITION_FAILED' })
+  expect((await storage.provider.head(key)).version).toBe(version)
   expect(Buffer.from(await storage.provider.read(key, version))).toEqual(first)
   clock += SIGNED_URL_SECONDS * 1000
   expect(() => storage.authorize(token, 'GET')).toThrow()
@@ -107,12 +108,12 @@ it('AWS presigning includes checksum, encryption headers and immutable download 
   try {
     const storage = createS3Storage('us-east-1', 'fictional-milestone-storage', 'dentassist-demo')
     const key = `clinical/${id}.txt`
-    const upload = await storage.signUpload({ key, checksum: sha256(text) })
+    const upload = await storage.signUpload({ key, checksum: sha256(text), sizeBytes: Buffer.byteLength(text) })
     const signed = new URL(upload.uploadUrl)
     expect(signed.protocol).toBe('https:')
     expect(signed.searchParams.get('X-Amz-Expires')).toBe('300')
     expect(signed.searchParams.get('X-Amz-SignedHeaders')?.split(';')).toEqual(expect.arrayContaining([
-      'content-type', 'x-amz-checksum-sha256', 'x-amz-server-side-encryption',
+      'content-length', 'content-type', 'if-none-match', 'x-amz-checksum-sha256', 'x-amz-server-side-encryption',
     ]))
     expect(new URL(await storage.signDownload(key, 'source-v1')).searchParams.get('versionId')).toBe('source-v1')
     await expect(storage.signDownload('untrusted-key', 'source-v1')).rejects.toMatchObject({ code: 'UNAVAILABLE' })

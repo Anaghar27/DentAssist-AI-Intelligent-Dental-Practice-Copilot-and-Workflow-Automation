@@ -3,6 +3,7 @@ import { loginFormSchema } from '#shared/schemas/auth'
 import { safeRedirectPath } from '#shared/redirect'
 
 useHead({ title: 'Staff sign in | DentAssist AI' })
+if (useRuntimeConfig().public.demoEnabled) await navigateTo('/demo', { replace: true })
 
 const supabase = useSupabaseClient()
 const session = useSupabaseSession()
@@ -12,6 +13,7 @@ const { load, clear } = useStaffProfile()
 const email = ref('')
 const password = ref('')
 const submitting = ref(false)
+const hydrated = ref(false)
 const errorMessage = ref<string | null>(null)
 const noticeMessage = ref<string | null>(
   route.query.reason === 'no-access'
@@ -22,6 +24,7 @@ const noticeMessage = ref<string | null>(
 const redirectTo = computed(() => safeRedirectPath(route.query.redirect))
 
 onMounted(async () => {
+  hydrated.value = true
   if (route.query.reason === 'no-access') {
     // Clear any session that has no active staff profile.
     await supabase.auth.signOut()
@@ -118,6 +121,7 @@ async function onSubmit() {
         <input
           id="email"
           v-model="email"
+          :disabled="!hydrated"
           type="email"
           name="email"
           autocomplete="username"
@@ -133,6 +137,7 @@ async function onSubmit() {
         <input
           id="password"
           v-model="password"
+          :disabled="!hydrated"
           type="password"
           name="password"
           autocomplete="current-password"
@@ -143,7 +148,7 @@ async function onSubmit() {
       <button
         type="submit"
         class="w-full rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
-        :disabled="submitting"
+        :disabled="!hydrated || submitting"
       >
         {{ submitting ? 'Signing in…' : 'Sign in' }}
       </button>

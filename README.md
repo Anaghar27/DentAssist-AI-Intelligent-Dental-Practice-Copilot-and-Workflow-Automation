@@ -4,9 +4,8 @@ A portfolio demonstration of a dental-practice workflow copilot for a single fic
 **All data is synthetic.** This is not a clinical product, not a medical device and makes no
 regulatory (including HIPAA) compliance claims. Never enter real patient information.
 
-**Milestones 1 and 2 are complete. Milestone 3 implements synthetic dental insurance drafts and is at the review gate.**
-See the [milestone tracker](docs/milestones/README.md), [Milestone 1 evidence](docs/milestones/01.md),
-the [Milestone 2 handoff](docs/milestones/02.md), and the [Milestone 3 handoff](docs/milestones/03.md).
+**Milestone 4 adds staff review, an audit log, and a role-scoped dashboard. Owner acceptance is pending.**
+See the [Milestone 4 handoff](docs/milestones/04.md) and the [milestone tracker](docs/milestones/README.md) for earlier results.
 
 ## Stack
 
@@ -22,7 +21,10 @@ the [Milestone 2 handoff](docs/milestones/02.md), and the [Milestone 3 handoff](
 
 > **Release security:** The project upgraded from Nuxt 3 to Nuxt 4.7.1. Review the remaining
 > archive-tooling advisories before public deployment. See the
-> [dependency follow-up](docs/milestones/03.md#dependency-follow-up).
+> [deployment readiness report](docs/deployment/readiness.md).
+
+The public fixture demo is gated off by default. Use the [deployment readiness
+report](docs/deployment/readiness.md) for isolated demo setup, verification and release gates.
 
 ## Prerequisites
 
@@ -40,7 +42,7 @@ No hosted Supabase project or cloud credentials are needed.
 npm ci                      # installs exact lockfile versions; runs `nuxt prepare`
 npm run db:start            # supabase start: local Postgres/Auth/REST in Docker, applies migrations
 npm run env:local           # writes .env (gitignored): public URL, publishable key, demo password
-npm run env:clinical        # adds the restricted local draft writer
+npm run env:clinical        # provisions the restricted local generation writer
 npm run db:seed             # fictional staff accounts, 20 fictional patients, test fixtures
 NUXT_STORAGE_PROVIDER_MODE=mock NUXT_AI_PROVIDER_MODE=mock NUXT_INSURANCE_PROVIDER_MODE=mock npm run dev
 ```
@@ -61,13 +63,20 @@ re-run `npm run db:seed`).
 Open [the local app](http://127.0.0.1:3000) and sign in as a dentist, assistant, or practice
 administrator. In **Clinical documentation → New clinical draft**, choose a fictional patient and
 sample, paste a synthetic transcript, or upload a UTF-8 TXT file. The saved draft shows the verified
-source, SOAP fields, evidence, and warnings. Drafts stay pending review in Milestone 2.
+source, SOAP fields, evidence, and warnings. The new draft starts in Pending review.
 Sign in as administrative staff or practice administrator to open
 [Insurance processing](http://127.0.0.1:3000/insurance). Choose **New insurance draft**, select a
 fictional patient, and upload `data/synthetic-insurance/cedar.pdf`. Extract the draft and compare the
 network tiers to the source. For page jumps, try `multipage.pdf` and choose a page 2 evidence item.
-Reopen the draft from the insurance list. The result stays pending review and the document must be
-a searchable PDF of up to 5 MiB, 15 pages and 50,000 normalized characters.
+Reopen the draft from the insurance list. Use a searchable PDF of up to 5 MiB, 15 pages
+and 50,000 normalized characters.
+
+Open **Reviews** to see pending drafts and revision requests within your role’s scope. Dentists can
+correct and decide clinical notes. Administrative staff and practice administrators can correct
+and decide insurance records. Assistants and practice administrators can view clinical history.
+A decision applies to the saved version. To resolve a version conflict, compare your edits with the
+latest record before saving again. The dashboard counts visible workflows and sources, and practice
+administrators can open **Audit log**.
 
 The command above explicitly uses mock storage and both mock AI adapters.
 

@@ -18,7 +18,7 @@ async function freePort(): Promise<number> {
 
 export async function startTestServer(
   local: LocalSupabase, writerUrl: string,
-  options: { port?: number, scenario?: 'timeout' | 'malformed' | 'failure', insuranceScenario?: 'timeout' | 'malformed' | 'failure' | 'transient' } = {},
+  options: { port?: number, scenario?: 'timeout' | 'malformed' | 'failure', insuranceScenario?: 'timeout' | 'malformed' | 'failure' | 'transient', disableLiveInference?: boolean, demoEnabled?: boolean } = {},
 ) {
   const entry = '.output/server/index.mjs'
   if (!existsSync(entry)) throw new Error('Run npm run build before starting production tests.')
@@ -30,8 +30,11 @@ export async function startTestServer(
     env: {
       PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: 'production', HOST: '127.0.0.1', PORT: String(port),
       NUXT_PUBLIC_SUPABASE_URL: local.apiUrl, NUXT_PUBLIC_SUPABASE_KEY: local.publishableKey,
-      NUXT_CLINICAL_WRITER_URL: writerUrl, NUXT_AI_PROVIDER_MODE: 'mock', NUXT_STORAGE_PROVIDER_MODE: 'mock',
-      NUXT_INSURANCE_PROVIDER_MODE: 'mock', NUXT_INSURANCE_MOCK_SCENARIO: options.insuranceScenario ?? '',
+      NUXT_PUBLIC_DEMO_ENABLED: options.demoEnabled ? 'true' : 'false',
+      NUXT_PUBLIC_TURNSTILE_SITE_KEY: options.demoEnabled ? 'local-demo-integration-fixture' : '',
+      NUXT_CLINICAL_WRITER_URL: writerUrl, NUXT_AI_PROVIDER_MODE: options.disableLiveInference ? 'openai' : 'mock',
+      NUXT_INFERENCE_DISABLED: options.disableLiveInference ? 'true' : 'false', NUXT_STORAGE_PROVIDER_MODE: 'mock',
+      NUXT_INSURANCE_PROVIDER_MODE: options.disableLiveInference ? 'openai' : 'mock', NUXT_INSURANCE_MOCK_SCENARIO: options.insuranceScenario ?? '',
       NUXT_INSURANCE_DEADLINE_MS: options.insuranceScenario === 'timeout' ? '45' : '30000',
       NUXT_CLINICAL_MOCK_SCENARIO: options.scenario ?? '',
       NUXT_CLINICAL_DEADLINE_MS: options.scenario === 'timeout' ? '45' : '30000',

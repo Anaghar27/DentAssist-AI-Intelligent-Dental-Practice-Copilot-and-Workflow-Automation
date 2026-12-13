@@ -2,12 +2,13 @@ import { randomUUID } from 'node:crypto'
 import { MAX_SOURCE_BYTES, SIGNED_URL_SECONDS } from '../../shared/schemas/clinical'
 import { ApiError, forbidden, notFound } from '../utils/errors'
 import { sha256 } from '../services/source-validation'
-import { insuranceUploadSize, storageFormat, uploadHeaders, type StorageProvider } from './storage'
+import { uploadSize, storageFormat, uploadHeaders, type StorageProvider } from './storage'
 
-type Ticket = {
-  key: string
-  until: number
-} & ({ method: 'PUT', headers: Record<string, string>, sizeBytes?: number } | { method: 'GET', version: string })
+type TicketSpec = { key: string } & (
+  { method: 'PUT', headers: Record<string, string>, sizeBytes: number }
+  | { method: 'GET', version: string }
+)
+type Ticket = TicketSpec & { until: number }
 
 export function createMockStorage(now = Date.now) {
   const objects = new Map<string, Map<string, { bytes: Uint8Array, mime: string }>>()
@@ -34,7 +35,7 @@ export function createMockStorage(now = Date.now) {
     return version
   }
 
-  function sign(ticket: Omit<Ticket, 'until'> & ({ method: 'PUT', headers: Record<string, string>, sizeBytes?: number } | { method: 'GET', version: string })) {
+  function sign(ticket: TicketSpec) {
     const time = now()
     for (const [id, entry] of tickets) {
       if (entry.until <= time) tickets.delete(id)
@@ -54,15 +55,14 @@ export function createMockStorage(now = Date.now) {
   const provider: StorageProvider = {
     mode: 'mock',
     async signUpload(source) {
-      const sizeBytes = insuranceUploadSize(source)
-      const headers = uploadHeaders(source.checksum, storageFormat(source.key).mime)
-      const requiredHeaders = sizeBytes === undefined ? headers : { ...headers, 'if-none-match': '*' }
+      const sizeBytes = uploadSize(source)
+      const requiredHeaders = { ...uploadHeaders(source.checksum, storageFormat(source.key).mime), 'if-none-match': '*' }
       return { uploadUrl: sign({ method: 'PUT', key: source.key, headers: requiredHeaders, sizeBytes }), requiredHeaders }
     },
     async put(source, bytes) {
-      const sizeBytes = insuranceUploadSize(source)
-      if (sizeBytes !== undefined && sizeBytes !== bytes.length) throw new ApiError('INVALID_SOURCE')
-      if (sizeBytes !== undefined && objects.has(source.key)) throw new ApiError('PRECONDITION_FAILED')
+      const sizeBytes = uploadSize(source)
+      if (sizeBytes !== bytes.length) throw new ApiError('INVALID_SOURCE')
+      if (objects.has(source.key)) throw new ApiError('PRECONDITION_FAILED')
       if (sha256(bytes) !== source.checksum) throw new ApiError('INVALID_SOURCE')
       return write(source.key, bytes)
     },
@@ -86,10 +86,8 @@ export function createMockStorage(now = Date.now) {
       for (const [name, expected] of Object.entries(ticket.headers)) {
         if (headers[name] !== expected) throw forbidden('The upload headers do not match the signed request.')
       }
-      if (ticket.sizeBytes !== undefined) {
-        if (bytes.length !== ticket.sizeBytes) throw new ApiError('INVALID_SOURCE', 'The upload size does not match.')
-        if (objects.has(ticket.key)) throw new ApiError('PRECONDITION_FAILED')
-      }
+      if (bytes.length !== ticket.sizeBytes) throw new ApiError('INVALID_SOURCE', 'The upload size does not match.')
+      if (objects.has(ticket.key)) throw new ApiError('PRECONDITION_FAILED')
       const actual = uploadHeaders(sha256(bytes))['x-amz-checksum-sha256']
       if (ticket.headers['x-amz-checksum-sha256'] !== actual) throw new ApiError('INVALID_SOURCE', 'The upload checksum does not match.')
       return write(ticket.key, bytes)

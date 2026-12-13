@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const demo = useRuntimeConfig().public.demoEnabled
 useHead({ title: 'DentAssist AI | Synthetic dental practice copilot demo' })
 </script>
 
@@ -14,10 +15,10 @@ useHead({ title: 'DentAssist AI | Synthetic dental practice copilot demo' })
     </p>
     <div class="mt-8 flex flex-wrap gap-3">
       <NuxtLink
-        to="/login"
+        :to="demo ? '/demo' : '/login'"
         class="rounded-md bg-teal-700 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-800"
       >
-        Staff sign in
+        {{ demo ? 'Try the demo' : 'Staff sign in' }}
       </NuxtLink>
     </div>
 

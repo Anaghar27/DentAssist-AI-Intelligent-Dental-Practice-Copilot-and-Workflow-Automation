@@ -23,16 +23,15 @@ export interface StaffContext {
  *
  * Role comes only from public.profiles. JWT user_metadata is never consulted.
  */
+export async function requireIdentity(event: H3Event) {
+  const claims = await serverSupabaseUser(event).catch(() => null)
+  if (typeof claims?.sub !== 'string') throw unauthenticated()
+  return { id: claims.sub, anonymous: claims.is_anonymous === true }
+}
+
 export async function requireStaff(event: H3Event): Promise<StaffContext> {
-  let userId: string | undefined
-  try {
-    const claims = await serverSupabaseUser(event)
-    userId = typeof claims?.sub === 'string' ? claims.sub : undefined
-  }
-  catch {
-    userId = undefined
-  }
-  if (!userId) throw unauthenticated()
+  const { id: userId, anonymous } = await requireIdentity(event)
+  if (anonymous !== useRuntimeConfig(event).public.demoEnabled) throw forbidden()
 
   const client = (await serverSupabaseClient<Database>(event)) as unknown as UserScopedClient
 
@@ -54,5 +53,5 @@ export async function requireStaff(event: H3Event): Promise<StaffContext> {
   if (!profile || !profile.isActive) {
     throw forbidden('No active staff profile is associated with this account.')
   }
-  return { client, profile }
+  return { client, profile: anonymous ? { ...profile, demo: true } : profile }
 }

@@ -2,6 +2,8 @@
 import { MAX_TRANSCRIPT_CHARACTERS } from '#shared/schemas/clinical'
 import type { ClinicalNote } from '#shared/types/clinical'
 
+const { profile } = useStaffProfile()
+
 definePageMeta({ layout: 'dashboard', middleware: ['auth', 'clinical'] })
 useHead({ title: 'New clinical draft | DentAssist AI' })
 
@@ -86,7 +88,12 @@ async function submit() {
     <p class="mt-2 text-sm text-slate-600">
       Use a fictional consultation transcript. The draft will require staff review.
     </p>
+    <DemoFixtureForm
+      v-if="profile?.demo"
+      category="clinical"
+    />
     <form
+      v-else
       class="mt-5 space-y-5 rounded-lg border border-slate-200 bg-white p-4 sm:p-6"
       @submit.prevent="submit"
     >

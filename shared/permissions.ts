@@ -9,8 +9,8 @@ export type Capability
   = | 'patients:read'
     | 'clinical:read'
     | 'insurance:read'
-    | 'clinical:approve' // future (M3+), no M1 mutation exists
-    | 'insurance:approve' // future (M4+), no M1 mutation exists
+    | 'clinical:approve'
+    | 'insurance:approve'
     | 'audit:read'
     | 'profile:read_own'
 
@@ -36,6 +36,10 @@ export function canReadCategory(role: StaffRole, category: RecordCategory): bool
   return hasCapability(role, `${category}:read`)
 }
 
+export function canReviewCategory(role: StaffRole, category: RecordCategory): boolean {
+  return hasCapability(role, `${category}:approve`)
+}
+
 export interface NavItem {
   label: string
   to: string | null // null => planned module, rendered as non-interactive
@@ -48,7 +52,9 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Patients', to: '/patients', capability: 'patients:read' },
   { label: 'Clinical documentation', to: '/clinical-notes', capability: 'clinical:read' },
   { label: 'Insurance processing', to: '/insurance', capability: 'insurance:read' },
-  { label: 'Audit log', to: null, milestone: 'Planned', capability: 'audit:read' },
+  { label: 'Reviews', to: '/reviews', capability: 'profile:read_own' },
+  { label: 'Workflows', to: '/workflows', capability: 'profile:read_own' },
+  { label: 'Audit log', to: '/audit', capability: 'audit:read' },
 ]
 
 export function navigationFor(role: StaffRole): NavItem[] {

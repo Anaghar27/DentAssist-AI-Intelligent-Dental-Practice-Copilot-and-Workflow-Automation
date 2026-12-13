@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { DashboardMetrics } from '#shared/types/domain'
+import { hasCapability } from '#shared/permissions'
+import type { DashboardStats } from '#shared/types/review'
 import { ROLE_LABELS } from '#shared/types/roles'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
@@ -8,14 +9,15 @@ useHead({ title: 'Dashboard | DentAssist AI' })
 const { profile } = useStaffProfile()
 const firstName = computed(() => profile.value?.fullName.split(' ')[0] ?? '')
 
-const { data, status, refresh } = useApiGet<DashboardMetrics>('dashboard-metrics', '/api/dashboard/metrics')
+const { data, status, refresh } = useApiGet<DashboardStats>('dashboard-stats', '/api/dashboard/stats')
 const metrics = computed(() => data.value?.success ? data.value.data : undefined)
 const error = computed(() => status.value === 'error' || data.value?.success === false)
 const cards = [
+  { key: 'documentsProcessed', label: 'Documents processed', description: 'Verified sources with generated results.' },
   { key: 'pendingReviews', label: 'Pending reviews', description: 'Draft workflows awaiting review.' },
-  { key: 'documentsInProgress', label: 'Documents in progress', description: 'Pending uploads or documents with work underway.' },
-  { key: 'approvedThisWeek', label: 'Approved this week', description: 'Approval decisions since Monday (UTC).' },
   { key: 'needsRevision', label: 'Needs revision', description: 'Workflows marked for revision.' },
+  { key: 'approvedOutputs', label: 'Approved outputs', description: 'Workflows with a matching approval snapshot.' },
+  { key: 'failures', label: 'Failures', description: 'Workflows that ended in failure.' },
 ] as const
 
 function refreshMetrics() {
@@ -76,19 +78,55 @@ onBeforeUnmount(() => {
       </button>
     </p>
 
-    <section class="mt-8 rounded-lg border border-slate-200 bg-white p-5">
+    <section
+      v-if="metrics"
+      class="mt-8 space-y-3"
+      aria-label="Recent activity"
+    >
       <h2 class="font-semibold text-slate-900">
-        Available now
+        Recent workflow activity
       </h2>
-      <p class="mt-1 text-sm text-slate-600">
-        Browse the fictional patient directory. Clinical staff can create draft notes from synthetic transcripts.
-      </p>
-      <NuxtLink
-        to="/patients"
-        class="mt-4 inline-block rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+      <ReviewsWorkflowItems
+        v-if="metrics.activity.length"
+        :items="metrics.activity"
+      />
+      <p
+        v-else
+        class="text-sm text-slate-600"
       >
-        View patients
-      </NuxtLink>
+        No workflow activity yet.
+      </p>
+    </section>
+
+    <section
+      v-if="profile"
+      class="mt-8 space-y-3 rounded-lg border border-slate-200 bg-white p-5"
+      aria-label="Quick links"
+    >
+      <h2 class="font-semibold text-slate-900">
+        Quick links
+      </h2>
+      <div class="flex flex-wrap gap-4 text-sm font-semibold text-teal-800">
+        <NuxtLink
+          v-if="hasCapability(profile.role, 'clinical:read')"
+          to="/clinical-notes/new"
+          class="underline"
+        >New clinical draft</NuxtLink>
+        <NuxtLink
+          v-if="hasCapability(profile.role, 'insurance:read')"
+          to="/insurance/new"
+          class="underline"
+        >New insurance draft</NuxtLink>
+        <NuxtLink
+          to="/reviews"
+          class="underline"
+        >Review queue</NuxtLink>
+        <NuxtLink
+          v-if="hasCapability(profile.role, 'audit:read')"
+          to="/audit"
+          class="underline"
+        >Audit log</NuxtLink>
+      </div>
     </section>
   </div>
 </template>

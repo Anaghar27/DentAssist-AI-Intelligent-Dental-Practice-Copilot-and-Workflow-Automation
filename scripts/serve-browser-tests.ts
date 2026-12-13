@@ -8,7 +8,8 @@ const local = getLocalSupabase()
 getDemoPassword()
 execFileSync(process.execPath, ['--import', 'tsx', 'scripts/seed-demo-data.ts'], { stdio: 'inherit' })
 const writer = await provisionLocalWriter(`dentassist_m2_e2e_${randomBytes(5).toString('hex')}`, local.databaseUrl)
-const server = await startTestServer(local, writer, { port: 41927 })
+const demoEnabled = process.env.DENTASSIST_BROWSER_DEMO === '1'
+const server = await startTestServer(local, writer, { port: demoEnabled ? 41928 : 41927, demoEnabled })
 process.once('SIGTERM', server.stop)
 process.once('SIGINT', server.stop)
 server.process.once('exit', (code) => {

@@ -225,14 +225,14 @@ isOneToOne: false
                   ]
                 },"reviews": {
                   Row: {
-                    "comment": string | null,"created_at": string,"decision": string,"id": string,"previous_version": number,"resulting_version": number,"reviewed_snapshot": NonNullable<Json>,"reviewer_id": string,"workflow_id": string
+                    "comment": string | null,"correction_reason": string | null,"created_at": string,"decision": string | null,"edit_intent": string | null,"id": string,"previous_version": number,"resulting_version": number,"reviewed_snapshot": NonNullable<Json>,"reviewer_id": string,"workflow_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "comment"?: string | null,"created_at"?: string,"decision": string,"id"?: string,"previous_version": number,"resulting_version": number,"reviewed_snapshot": NonNullable<Json>,"reviewer_id": string,"workflow_id": string
+                    "comment"?: string | null,"correction_reason"?: string | null,"created_at"?: string,"decision"?: string | null,"edit_intent"?: string | null,"id"?: string,"previous_version": number,"resulting_version": number,"reviewed_snapshot": NonNullable<Json>,"reviewer_id": string,"workflow_id": string
                   }
                   Update: {
-                    "comment"?: string | null,"created_at"?: string,"decision"?: string,"id"?: string,"previous_version"?: number,"resulting_version"?: number,"reviewed_snapshot"?: NonNullable<Json>,"reviewer_id"?: string,"workflow_id"?: string
+                    "comment"?: string | null,"correction_reason"?: string | null,"created_at"?: string,"decision"?: string | null,"edit_intent"?: string | null,"id"?: string,"previous_version"?: number,"resulting_version"?: number,"reviewed_snapshot"?: NonNullable<Json>,"reviewer_id"?: string,"workflow_id"?: string
                   }
                   Relationships: [
                     {
@@ -287,7 +287,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "mutate_review":
+{ Args: { "category": string,"request": Json,"result_id": string }; Returns: Json
+                           },
+"review_dashboard_stats":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           }
           }
           Enums: {
             [_ in never]: never

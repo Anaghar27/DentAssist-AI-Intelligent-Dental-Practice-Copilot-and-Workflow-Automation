@@ -71,7 +71,7 @@ describe('real local authorization and mock private storage', () => {
     }
   })
 
-  it('binds an immutable version, authorizes download by ID, and preserves the source on replacement', async () => {
+  it('binds an immutable version, authorizes download by ID, and denies replacement without changing the source', async () => {
     const upload = await reserve()
     expect(JSON.stringify(upload)).not.toContain('clinical/')
     expect(await (await put(upload)).status).toBe(200)
@@ -81,7 +81,7 @@ describe('real local authorization and mock private storage', () => {
     const initial = await setup.from('documents').select('object_version').eq('id', upload.documentId).single()
     expect(initial.data?.object_version).toBeTruthy()
 
-    expect((await put(upload)).status).toBe(200)
+    expect((await put(upload)).status).toBe(412)
     expect((await api('/api/documents/complete', 'assistant', { documentId: upload.documentId })).status).toBe(200)
     const bound = await setup.from('documents').select('object_version').eq('id', upload.documentId).single()
     expect(bound.data).toEqual(initial.data)
@@ -120,7 +120,9 @@ describe('real local authorization and mock private storage', () => {
       patientId: patient, transcript: 'a'.repeat(20_001), idempotencyKey: randomUUID(),
     })).status).toBe(413)
     const wrongHash = await reserve()
-    expect((await put(wrongHash, Buffer.from('wrong checksum'))).status).toBe(422)
+    const altered = Buffer.from(fixture)
+    altered[0] = altered[0]! ^ 1
+    expect((await put(wrongHash, altered)).status).toBe(422)
     expect((await api('/api/documents/complete', 'assistant', { documentId: wrongHash.documentId })).status).toBe(409)
     const invalid = Buffer.from([0xff, 0xfe])
     const badUtf8 = await reserve(invalid)
@@ -128,8 +130,8 @@ describe('real local authorization and mock private storage', () => {
     expect((await api('/api/documents/complete', 'assistant', { documentId: badUtf8.documentId })).status).toBe(422)
     expect((await api(`/api/documents/${badUtf8.documentId}/download-url`, 'assistant')).status).toBe(404)
     const wrongLength = await reserve(fixture, { sizeBytes: fixture.length + 1 })
-    expect((await put(wrongLength)).status).toBe(200)
-    expect((await api('/api/documents/complete', 'assistant', { documentId: wrongLength.documentId })).status).toBe(422)
+    expect((await put(wrongLength)).status).toBe(422)
+    expect((await api('/api/documents/complete', 'assistant', { documentId: wrongLength.documentId })).status).toBe(409)
   })
 
   it('real user JWTs cannot read internal storage coordinates or forge protected data', async () => {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { LEGACY_INSURANCE_NORMALIZATION_VERSION, type InsuranceEvidence, type InsuranceValues } from '#shared/schemas/insurance'
+import { insuranceReviewValues, LEGACY_INSURANCE_NORMALIZATION_VERSION, type InsuranceEvidence, type InsuranceValues } from '#shared/schemas/insurance'
+import { workflowLabels } from '#shared/review-presentation'
 import type { InsuranceRecord } from '#shared/types/insurance'
 
 definePageMeta({ layout: 'dashboard', middleware: ['auth', 'insurance'] })
@@ -7,8 +8,17 @@ useHead({ title: 'Insurance draft | DentAssist AI' })
 
 const route = useRoute()
 const id = computed(() => String(route.params.id))
-const { data, status } = useApiGet<InsuranceRecord>(() => `insurance-${id.value}`, () => `/api/insurance/${id.value}`)
+const { data, status, refresh } = useApiGet<InsuranceRecord>(() => `insurance-${id.value}`, () => `/api/insurance/${id.value}`)
 const record = computed(() => data.value?.success ? data.value.data : null)
+const original = computed(() => record.value?.draft ? insuranceReviewValues(record.value.draft) : null)
+const approvalBlock = computed(() => {
+  if (record.value?.draft?.normalizationVersion === LEGACY_INSURANCE_NORMALIZATION_VERSION) {
+    return 'Approval requires a source draft with the current PDF normalization.'
+  }
+  const saved = record.value?.review.corrected ?? original.value
+  if (!saved?.memberId || !saved.groupNumber) return 'Resolve both missing identifiers against the verified source before approval.'
+  return undefined
+})
 const downloadError = ref('')
 const sourceError = ref('')
 const pages = ref<{ page: number, text: string }[]>([])
@@ -43,7 +53,9 @@ const details = computed(() => {
 
 function displayTier(field: keyof InsuranceValues['inNetwork'], value: number | null, currency: string | null) {
   if (value === null) return 'Not specified'
-  return field.endsWith('Pct') ? `${value}%` : new Intl.NumberFormat('en-US', { style: 'currency', currency: currency ?? 'USD' }).format(value / 100)
+  if (field.endsWith('Pct')) return `${value}%`
+  if (!currency) return `${value} cents (currency unspecified)`
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(value / 100)
 }
 
 async function loadSource() {
@@ -62,8 +74,8 @@ async function loadSource() {
   }
 }
 
-watch(record, (value) => {
-  if (import.meta.client && value?.source.sourceAvailable) {
+watch(() => record.value?.source.id, () => {
+  if (import.meta.client && record.value?.source.sourceAvailable) {
     pages.value = []
     currentPage.value = 1
     selected.value = undefined
@@ -102,7 +114,7 @@ async function download() {
       Insurance draft
     </h1>
     <CommonStatusMessage
-      v-if="status === 'pending'"
+      v-if="status === 'pending' && !record"
       kind="loading"
       title="Loading insurance draft…"
     />
@@ -114,12 +126,12 @@ async function download() {
     <template v-else>
       <p>{{ record.patientCode }} · {{ record.patientName }} · {{ record.filename }}</p>
       <div
-        v-if="record.draft"
+        v-if="record.requiresReview"
         class="rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-950"
       >
-        <strong>Pending review</strong> · Synthetic extraction ({{ record.provider }}). Draft information does not establish eligibility, coverage, or payment.
+        <strong>{{ workflowLabels[record.status] }}</strong> · Not final. Synthetic extraction ({{ record.provider }}).
       </div>
-      <p v-else>
+      <p v-if="!record.draft">
         This foundation record has no structured insurance draft.
       </p>
       <p
@@ -194,7 +206,7 @@ async function download() {
         </section>
         <section class="min-w-0 space-y-4 rounded-md border bg-white p-4">
           <h2 class="text-lg font-bold">
-            Extracted fields
+            Original AI extracted fields
           </h2>
           <dl class="space-y-2 break-words">
             <div
@@ -292,6 +304,34 @@ async function download() {
           </div>
         </section>
       </div>
+      <p class="text-sm text-slate-700">
+        Synthetic insurance information does not establish eligibility, coverage, or payment.
+      </p>
+      <ReviewsRecordReview
+        category="insurance"
+        :status="record.status"
+        :version="record.version"
+        :original="original"
+        :review="record.review"
+        :source-available="record.source.sourceAvailable"
+        :warnings="record.warnings"
+        :approval-block="approvalBlock"
+        :endpoint="`/api/insurance/${record.id}`"
+        :reload="async () => { await refresh() }"
+      >
+        <template #editor="{ payload, update }">
+          <ReviewsInsuranceEditor
+            :model-value="payload"
+            @update:model-value="update"
+          />
+        </template>
+        <template #preview="{ payload }">
+          <ReviewsInsuranceEditor
+            :model-value="payload"
+            readonly
+          />
+        </template>
+      </ReviewsRecordReview>
     </template>
   </section>
 </template>

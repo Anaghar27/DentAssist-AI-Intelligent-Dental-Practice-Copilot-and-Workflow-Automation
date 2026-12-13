@@ -16,7 +16,7 @@ export interface StoredSource {
 export interface UploadSpec {
   key: string
   checksum: string
-  sizeBytes?: number
+  sizeBytes: number
 }
 
 export interface StorageProvider {
@@ -36,11 +36,10 @@ export function uploadHeaders(checksum: string, mime = TXT_MIME) {
   }
 }
 
-export function insuranceUploadSize(source: UploadSpec) {
-  if (!source.key.startsWith('insurance/')) return undefined
+export function uploadSize(source: UploadSpec) {
   const { sizeBytes } = source
-  if (sizeBytes === undefined || !Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > MAX_PDF_BYTES) {
-    throw new ApiError('INVALID_SOURCE', 'Invalid PDF upload size.')
+  if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > storageFormat(source.key).limit) {
+    throw new ApiError('INVALID_SOURCE', 'Invalid source upload size.')
   }
   return sizeBytes
 }

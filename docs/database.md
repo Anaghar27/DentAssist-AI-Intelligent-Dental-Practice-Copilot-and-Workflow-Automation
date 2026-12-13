@@ -8,10 +8,14 @@ Local Supabase PostgreSQL 17 (`public.ecr.aws/supabase/postgres:17.12.0.006`), p
 | --- | --- | --- |
 | `20261212000100` | `foundation_schema.sql` | `vector` extension (schema `extensions`), `private` schema, 12 tables, constraints, indexes, `updated_at` triggers |
 | `20261212000200` | `foundation_security.sql` | default privileges, explicit grants, helper functions, RLS policies, guard triggers |
-| `20261212000300` | `clinical_storage.sql` | Managed source metadata and immutable version guard, restricted document column grants, controlled clinical writer |
+| `20261212000300` | `clinical_storage.sql` | Managed clinical sources and restricted generation writer |
+| `20261212000400` | `insurance_documents.sql` | Versioned insurance PDFs, immutable extraction, and restricted insurance writer |
+| `20261212000500` | `human_review.sql` | Review transaction, protected correction snapshots, versioned audit events, and scoped dashboard stats |
+| `20261212000600` | `resource_quotas.sql` | Private quota counters shared across instances, live inference control, and restricted quota operation |
+| `20261212000700` | `isolated_demo.sql` | Disabled-by-default public demo, expiry and role-scoped fixture workflows with owner-only cleanup |
 
-Migrations are additive and ordered. Never edit an applied migration. Verify locally with
-`npm run db:reset` (local Docker database only).
+Migrations are additive and ordered. Never edit an applied migration. Use `supabase migration up --local` for an existing local database and reserve `npm run db:reset`
+for disposable databases.
 
 ## Tables
 
@@ -22,11 +26,11 @@ Enumerations are `text` + `CHECK`. Staff FKs reference `profiles(id)`.
 | --- | --- | --- |
 | `profiles` | Staff, 1:1 with `auth.users` (cascade from auth user) | role ∈ dentist, assistant, admin_staff, practice_admin; `is_active` |
 | `patients` | Fictional patients | `patient_code` unique, `^DEMO-P[0-9]{3,6}$`; `is_synthetic` must be true; age_group ∈ child, teen, adult, senior |
-| `documents` | Source documents, with versioned storage for M2 clinical transcripts | type ∈ clinical_transcript, insurance_pdf; `object_key` unique; `size_bytes ≥ 0`; SHA-256 checksum; status ∈ pending, verified, rejected; `verified_at` iff verified |
+| `documents` | Source documents, with versioned storage for clinical transcripts and insurance PDFs | type ∈ clinical_transcript, insurance_pdf; `object_key` unique; `size_bytes ≥ 0`; SHA-256 checksum; status ∈ pending, verified, rejected; `verified_at` iff verified |
 | `workflows` | One processing run | type ∈ clinical, insurance; 7 states; `version ≥ 1`; `attempt_count ≥ 0`; unique `(created_by, workflow_type, idempotency_key)`; **composite FK `(document_id, patient_id, document_type)`** to documents, where `document_type` is a generated column derived from `workflow_type` |
 | `clinical_notes` | Clinical result (1:0..1) | `workflow_id` unique; composite FK `(workflow_id, 'clinical')` → `workflows(id, workflow_type)` |
 | `insurance_records` | Insurance result (1:0..1) | same pattern with `'insurance'` |
-| `reviews` | Review history (1:N) | decision ∈ approve, reject, request_revision; `resulting_version > previous_version`; **append-only** |
+| `reviews` | Review history (1:N) | decision ∈ approve, reject, request_revision, or edit intent ∈ save, resubmit; unique `(workflow_id, resulting_version)`; **append-only** |
 | `knowledge_sources` | RAG source registry (M5) | `source_key` unique; https URL; audience ∈ public, staff_only |
 | `knowledge_chunks` | RAG chunks (M5) | `embedding extensions.vector(1536)`; unique `(source_id, chunk_index)` and `(source_id, checksum)`; embedding/model both null or both set |
 | `education_articles` | Patient education (M5) | slug unique; 5 states; `version ≥ 1`; published requires content, publisher and timestamp |
@@ -39,7 +43,7 @@ Enumerations are `text` + `CHECK`. Staff FKs reference `profiles(id)`.
 - Document: pending, verified, rejected
 - Article: draft, pending_review, approved, rejected, published
 
-M2 controls document verification and draft generation. Approval, revision, and insurance state changes remain out of scope.
+Clinical and insurance generation leave successful workflows in `pending_review`. The Milestone 4 review transaction controls decisions and resubmission.
 
 ### Deletion behaviour
 
@@ -120,3 +124,34 @@ can execute `private.insurance_write`. That function repeats active role, synthe
 category, source ownership and version checks. It serializes claims, completes the result and AI
 run atomically, and records failures without a finalized draft. Only same-key replay by the
 original active caller marks a processing claim abandoned after five minutes.
+
+## Human review transaction
+
+`public.mutate_review` is an invoker facade granted to `authenticated` for the user-scoped Data API.
+The privileged implementation lives in `private.mutate_review`, uses a fixed empty search path,
+and derives the caller from `auth.uid()`. It locks the active profile in share mode while checking
+the role, then locks the linked workflow row for update. It checks the result category, synthetic
+patient, current version, permitted transition, and managed verified source. The function accepts a
+strict editable payload or decision and validates it inside PostgreSQL. Existing writers retain
+their generation privileges.
+
+A successful action increments the workflow version once and appends one history row and one
+audit row in the same transaction. Edit rows use `edit_intent` and `correction_reason`. Decision rows
+retain their original decision codes and use `comment`. The unique workflow/resulting-version
+index covers both. Latest corrections live in `reviewed_note` or `reviewed_data`. A trigger requires
+a matching current-version edit snapshot from the authenticated actor before either column can
+change. Approval uses the immutable decision snapshot. Existing RLS grants scoped history reads.
+Existing provenance triggers and the new warning guard protect the original AI result, evidence,
+warnings, and verified source version. The migration preserves the old tables and history.
+
+Audit stores actor, resource, action, versions, database time, category, status and a count of
+changed top-level fields. Workflow stats use a security-invoker SQL function. The function joins
+the same RLS-scoped sources, results and current approval rows in a single query and projects recent workflow updates and review events without review reasons.
+
+## Resource budgets
+
+The restricted writer can execute `private.consume_resource_quota`. The operation checks the
+active actor and category and atomically admits against both application and actor windows. It
+never grants table access to the application. Paid retries pass this check before contacting
+OpenAI. A database operator can stop new paid attempts through the private inference control
+row. Limits and release verification are listed in the [deployment readiness report](deployment/readiness.md).

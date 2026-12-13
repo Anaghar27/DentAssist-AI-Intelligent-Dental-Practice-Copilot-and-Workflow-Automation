@@ -130,13 +130,16 @@ describe('M1-A7: clinical records are hidden from admin staff', () => {
     expect(await ids(sessions.admin_staff, 'clinical_notes')).toEqual([])
     expect(await ids(sessions.admin_staff, 'workflows')).not.toContain(FIXTURE_IDS.clinicalWorkflow)
     expect(await ids(sessions.admin_staff, 'documents')).not.toContain(FIXTURE_IDS.clinicalDocument)
-    expect(await ids(sessions.admin_staff, 'reviews')).toEqual([])
     const clinicalFlows = await setup.from('workflows').select('id').eq('workflow_type', 'clinical')
     expect(clinicalFlows.error).toBeNull()
     expect(clinicalFlows.data?.map(flow => flow.id)).toContain(FIXTURE_IDS.clinicalWorkflow)
-    const clinicalRuns = await sessions.admin_staff.from('ai_runs').select('id')
-      .in('workflow_id', clinicalFlows.data!.map(flow => flow.id))
+    const flowIds = clinicalFlows.data!.map(flow => flow.id)
+    const [clinicalRuns, clinicalReviews] = await Promise.all([
+      sessions.admin_staff.from('ai_runs').select('id').in('workflow_id', flowIds),
+      sessions.admin_staff.from('reviews').select('id').in('workflow_id', flowIds),
+    ])
     expect(clinicalRuns).toMatchObject({ error: null, data: [] })
+    expect(clinicalReviews).toMatchObject({ error: null, data: [] })
   })
 
   it('positive control: dentist, assistant and practice_admin read the clinical fixture', async () => {

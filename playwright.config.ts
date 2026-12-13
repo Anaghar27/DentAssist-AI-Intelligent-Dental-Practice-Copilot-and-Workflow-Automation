@@ -1,6 +1,15 @@
 import { defineConfig } from '@playwright/test'
 
 const url = 'http://127.0.0.1:41927'
+const middlewareServer = {
+  command: 'node --import tsx scripts/serve-browser-tests.ts',
+  url: `${url}/api/health`,
+  reuseExistingServer: false,
+}
+const servers = [middlewareServer]
+if (process.env.DENTASSIST_TEST_DEMO === '1') {
+  servers.push({ ...middlewareServer, command: `DENTASSIST_BROWSER_DEMO=1 ${middlewareServer.command}`, url: 'http://127.0.0.1:41928/api/health' })
+}
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
 
 export default defineConfig({
@@ -8,9 +17,5 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: { baseURL: url, launchOptions: executablePath ? { executablePath } : {} },
-  webServer: {
-    command: 'node --import tsx scripts/serve-browser-tests.ts',
-    url: `${url}/api/health`,
-    reuseExistingServer: false,
-  },
+  webServer: servers,
 })

@@ -33,7 +33,7 @@ Public. `200 { status: "ok", service: "dentassist-ai", time }`. No database deta
 ### `GET /api/dashboard/metrics`
 
 Requires an active staff profile. Counts use the caller's session and existing row-level security.
-The dashboard refreshes when its tab regains focus or becomes visible, and every 15 seconds while visible.
+Existing callers can continue to use this endpoint. The staff dashboard uses the Milestone 4 stats endpoint.
 
 | Field | Count |
 | --- | --- |
@@ -58,7 +58,7 @@ The dashboard refreshes when its tab regains focus or becomes visible, and every
 
 ### Shared document and clinical draft endpoints
 
-Clinical operations require an active dentist, assistant, or practice administrator. Shared
+Clinical read and generation operations require an active dentist, assistant, or practice administrator. Shared
 document operations authorize the requested category using the session and existing RLS.
 `insurance_pdf` requires administrative staff or practice administrator. Completion also requires
 ownership of the upload. IDs are UUIDs.
@@ -116,3 +116,82 @@ can have a null structured draft. All M3 results require human review.
 
 `composables/useApi.ts` (`useApiGet`) forwards cookies during SSR and returns the envelope.
 `composables/useStaffProfile.ts` loads `/api/auth/me` and keeps the profile in `useState`.
+
+### Human review
+
+Use the result ID from the authorized record detail. Clinical mutations require an active dentist.
+Insurance mutations require active administrative staff or a practice administrator.
+Clinical generation permissions stay in effect for dentists, assistants, and practice administrators.
+
+| Method and path | JSON body | Success data |
+| --- | --- | --- |
+| `PATCH /api/clinical-notes/:id`, `PATCH /api/insurance/:id` | `{ expectedVersion, intent: "save" \| "resubmit", payload, correctionReason }` | `{ id, status, version }` |
+| `POST /api/clinical-notes/:id/review`, `POST /api/insurance/:id/review` | `{ expectedVersion, decision: "approve" \| "reject" \| "request_revision", comment?, acknowledgedWarnings? }` | `{ id, status, version }` |
+
+`expectedVersion` is a positive integer from the detail response. Corrections replace the full
+editable SOAP or insurance values object. Clinical corrections omit `requiresReview`. Insurance
+corrections omit parser, schema and normalization versions and the original missing-fields list.
+Both schemas reject unknown fields, even within nested values. Insurance values preserve nullable
+fields, numeric zero, currency, calendar dates and separate tiers. The correction reason is mandatory
+(1–4,000 characters after trimming). Rejection and revision requests require a reason in `comment`.
+
+Edits are allowed in `pending_review` or `needs_revision`. Only `needs_revision` can be explicitly
+resubmitted. A decision requires `pending_review`. Approval uses the current saved correction
+or the validated original as its snapshot. Send one acknowledgment for each distinct nonblocking warning
+code on approval. Missing optional facts can stay null. Insurance approval also requires a current
+PDF normalization, non-null member and group IDs, and resolution of all blocking warnings. A saved
+correction with rationale can address a blocking `MISSING_IDENTIFIER` on its specific field. Acknowledgments
+do not resolve blocking warnings.
+
+| Status | Review mutation failure |
+| --- | --- |
+| 400 | Malformed JSON, invalid result ID or unknown body fields |
+| 401 / 403 | No valid session, inactive/missing profile, or role cannot perform the category action |
+| 404 | Result absent or outside the requested category |
+| 409 | Version mismatch or disallowed transition, including terminal edits |
+| 413 | Request exceeds 256 KiB |
+| 422 | Invalid field values, missing rationale, unresolved approval warnings or unavailable verified source binding |
+| 500 | Unexpected transactional error |
+
+Both detail responses now include `review: { corrected, approved, approval, history }` and workflow
+`version`. The API returns the 50 most recent protected history entries, including staff identity,
+decision or edit intent, rationale and versions, in descending workflow version order. An approved
+payload and metadata come from the matching immutable approval row. The source routes and
+original AI output retain their existing fields and access scope.
+
+### Staff workflow and audit reads
+
+| Method and path | Filters | Success data |
+| --- | --- | --- |
+| `GET /api/reviews/pending` | `page`, `pageSize`, optional `type` and `status` (pending review or needs revision) | `{ items, pagination }` |
+| `GET /api/workflows` | Same pagination, optional `type` and any workflow `status` | `{ items, pagination }` |
+| `GET /api/dashboard/stats` | Active staff session | `{ documentsProcessed, pendingReviews, needsRevision, approvedOutputs, failures, activity }` |
+| `GET /api/audit` | `page` and `pageSize`, practice administrator only | `{ items, pagination }` |
+
+Workflow rows contain result/workflow IDs, category, state, version, synthetic patient code and
+timestamps. Rows sort by update time and ID, newest first. The dashboard includes up to 10 workflow updates, corrections or decisions in descending event time and ID order. Processed documents are distinct verified sources with a result and a review-side
+workflow state. Approvals require a review row for the current approved version. Failure counts
+reflect workflow states. Audit returns allowlisted action and category metadata, actor and resource
+IDs, versions and time in descending time/ID order. Decision comments, corrections, and source
+content are available through their protected record paths.
+
+### Request and resource protection
+
+Browser mutations require a same-origin request. Set `NUXT_TRUSTED_WEB_ORIGIN` to the canonical
+application origin in hosted environments. Private pages and requests use `private, no-store`.
+Source uploads sign the reserved byte count and `If-None-Match: *` for both TXT and PDF. Repeating
+a successful PUT returns a storage precondition failure. Completion remains idempotent.
+
+PostgreSQL enforces shared quotas for source operations and generation. Over-quota work returns
+429. Disabled live inference or unavailable quota enforcement returns 503. See the [readiness
+report](deployment/readiness.md) for limits and scope.
+
+### Isolated fixture demo
+
+When the explicit hosted demo flags and database owner switch are enabled, a verified
+Supabase anonymous session can `POST /api/demo/session` with a single selected role.
+`POST /api/demo/generate` takes a category, a workspace patient ID and an idempotency UUID.
+It binds a packaged synthetic fixture and returns the generated record ID.
+`GET /api/demo/source/:id` returns the bound fixture only for an authorized, unexpired visitor.
+Public demo edits and decisions are constrained to the fixture choices. See the [readiness
+report](deployment/readiness.md) for prerequisites and the cleanup operation.

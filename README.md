@@ -1,30 +1,30 @@
 # DentAssist AI
 
-A portfolio demonstration of a dental-practice workflow copilot for a single fictional practice.
-**All data is synthetic.** This is not a clinical product, not a medical device and makes no
-regulatory (including HIPAA) compliance claims. Never enter real patient information.
+A portfolio demonstration of a dental-practice workflow copilot for a fictional practice.
+**Use synthetic data only.** Use fictional patient codes in the `DEMO-P###` format.
 
-**Milestone 4 adds staff review, an audit log, and a role-scoped dashboard. Owner acceptance is pending.**
-See the [Milestone 4 handoff](docs/milestones/04.md) and the [milestone tracker](docs/milestones/README.md) for earlier results.
+## Milestones 1–4
+
+| Milestone | Features |
+| --- | --- |
+| [1 · Foundation](docs/milestones/01.md) | Staff sign-in, active staff profiles, role-based access, and a synthetic patient directory protected by PostgreSQL row-level security. |
+| [2 · Clinical Documentation and AWS S3](docs/milestones/02.md) | Generate structured SOAP drafts from synthetic transcripts. Review source evidence and warnings. Store uploads in private, versioned S3 or use the local mock. |
+| [3 · Insurance Document Intelligence](docs/milestones/03.md) | Extract structured benefits and coverage from searchable PDFs, with separate network tiers, page-level evidence, and warnings. |
+| [4 · Human Review, Audit and Staff Dashboard](docs/milestones/04.md) | Correct saved drafts, approve or reject them, or request revisions. Browse the pending review queue, workflow list, protected review history, and staff dashboard. Practice administrators can view the audit log. |
+
+Milestone 4 passed all 11 acceptance checks. Owner acceptance remains pending in the [Milestone 4 handoff](docs/milestones/04.md).
 
 ## Stack
 
 | Layer | Choice |
 | --- | --- |
 | App | Nuxt 4.7.1 (Vue 3.5, Nitro 2.14, TypeScript strict), Tailwind CSS 3.4 |
-| Auth | Supabase Auth (email/password, public sign-up disabled) via `@nuxtjs/supabase` 2.1.0 |
+| Auth | Supabase Auth staff sign-in (email/password) via `@nuxtjs/supabase` 2.1.0 |
 | Database | PostgreSQL 17 (local Supabase), Row Level Security, pgvector 0.8 |
 | Validation | Zod 4 |
 | Document processing | Private versioned S3 or mock, unpdf for searchable PDFs |
-| Extraction | OpenAI for clinical and insurance extraction, with one shared server key and deterministic mocks |
-| Quality | ESLint 10 (`@nuxt/eslint`), vue-tsc, Vitest 5, pgTAP |
-
-> **Release security:** The project upgraded from Nuxt 3 to Nuxt 4.7.1. Review the remaining
-> archive-tooling advisories before public deployment. See the
-> [deployment readiness report](docs/deployment/readiness.md).
-
-The public fixture demo is gated off by default. Use the [deployment readiness
-report](docs/deployment/readiness.md) for isolated demo setup, verification and release gates.
+| Extraction | OpenAI via LangChain.js for clinical and insurance drafts, with one shared server key and deterministic mocks |
+| Quality | ESLint 10 (`@nuxt/eslint`), vue-tsc, Vitest 5, pgTAP, Playwright |
 
 ## Prerequisites
 
@@ -71,12 +71,21 @@ network tiers to the source. For page jumps, try `multipage.pdf` and choose a pa
 Reopen the draft from the insurance list. Use a searchable PDF of up to 5 MiB, 15 pages
 and 50,000 normalized characters.
 
-Open **Reviews** to see pending drafts and revision requests within your role’s scope. Dentists can
-correct and decide clinical notes. Administrative staff and practice administrators can correct
-and decide insurance records. Assistants and practice administrators can view clinical history.
-A decision applies to the saved version. To resolve a version conflict, compare your edits with the
-latest record before saving again. The dashboard counts visible workflows and sources, and practice
-administrators can open **Audit log**.
+### Review a draft
+
+| Staff role | Clinical review | Insurance review | Audit log |
+| --- | --- | --- | --- |
+| Dentist | Edit and decide | — | — |
+| Assistant | Read only | — | — |
+| Administrative staff | — | Edit and decide | — |
+| Practice administrator | Read only | Edit and decide | View |
+
+1. Open **Reviews** to see drafts awaiting review and records with requested revisions that your role can access.
+2. Compare the verified source, original AI draft, evidence, and warnings. Use the structured editor to save corrections with a reason.
+3. Approve, reject, or request revisions on the saved version. Acknowledge review warnings and resolve blocking issues before approving. To resolve a version conflict, compare your edits with the latest record before saving again.
+4. Reopen the record to check its review history. Approval creates a final snapshot and preserves the original draft, evidence, and source version. Review actions make no AI calls.
+
+The staff dashboard shows database counts and recent activity for workflows and sources visible to your role. Decision comments are kept in protected review history.
 
 The command above explicitly uses mock storage and both mock AI adapters.
 
@@ -101,7 +110,7 @@ clinical drafts and `NUXT_INSURANCE_PROVIDER_MODE=openai` for insurance. Both re
 | `dev`, `build`, `preview` | Nuxt development server, production build, preview |
 | `lint`, `lint:fix` | ESLint |
 | `typecheck` | `nuxt typecheck` (vue-tsc) |
-| `test` | Unit tests (pure functions, no network) |
+| `test` | Unit tests with local fixtures and mocked external providers |
 | `test:integration` | **Real** RLS and HTTP API tests against local Supabase and the production build (run `build` and `db:start` first) |
 | `test:e2e` | Playwright Chromium against the production build, real local Supabase, and mock providers |
 | `eval:insurance` | Compare insurance field and evidence results to independent synthetic PDF ground truth |
@@ -139,3 +148,6 @@ local Auth sign-in rate limit. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an in
 - [Milestone 1 record](docs/milestones/01.md)
 - [Milestone 2 record](docs/milestones/02.md)
 - [Milestone 3 verification and review gate](docs/milestones/03.md)
+- [Milestone 4 verification and owner review](docs/milestones/04.md)
+- [Milestone tracker](docs/milestones/README.md)
+- [Deployment readiness](docs/deployment/readiness.md)

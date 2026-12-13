@@ -1,21 +1,32 @@
 import type { H3Event } from 'h3'
 import type { z } from 'zod'
-import { MAX_SOURCE_BYTES, SIGNED_URL_SECONDS, TXT_MIME, type documentQuery, type uploadRequest } from '../../shared/schemas/clinical'
+import { type DocumentType, SIGNED_URL_SECONDS, type documentQuery, type uploadRequest } from '../../shared/schemas/clinical'
+import type { InsuranceNormalization } from '../../shared/schemas/insurance'
 import type { ClinicalDocument } from '../../shared/types/clinical'
 import type { Database } from '../../shared/types/database'
 import { createS3Storage } from '../providers/s3'
 import { mockStorage } from '../providers/mock-storage'
-import type { StorageProvider } from '../providers/storage'
+import { storageFormat, type StorageProvider } from '../providers/storage'
 import { type StaffContext, requireStaff } from '../utils/auth'
 import { ApiError, internalError, notFound } from '../utils/errors'
+import { limitInsuranceRequests } from '../utils/insurance-rate'
 import { requireCapability } from '../utils/permissions'
 import { totalPages } from '../utils/patients'
 import { clinicalWriter } from './clinical-writer'
-import { validateText } from './source-validation'
+import { parseInsurancePdf } from './insurance-pdf'
+import { sha256, validateText } from './source-validation'
 
 type DocumentRow = Pick<Database['public']['Tables']['documents']['Row'],
-  'id' | 'patient_id' | 'uploaded_by' | 'original_filename' | 'mime_type' | 'size_bytes' | 'checksum' | 'upload_status' | 'created_at' | 'verified_at' | 'storage_mode'>
-export const DOCUMENT_COLUMNS = 'id, patient_id, uploaded_by, original_filename, mime_type, size_bytes, checksum, upload_status, created_at, verified_at, storage_mode'
+  'document_type' | 'id' | 'patient_id' | 'uploaded_by' | 'original_filename' | 'mime_type' | 'size_bytes' | 'checksum' | 'upload_status' | 'created_at' | 'verified_at' | 'storage_mode'>
+export const DOCUMENT_COLUMNS = 'document_type, id, patient_id, uploaded_by, original_filename, mime_type, size_bytes, checksum, upload_status, created_at, verified_at, storage_mode'
+
+export function documentCapability(type: DocumentType) {
+  return type === 'insurance_pdf' ? 'insurance:read' : 'clinical:read'
+}
+
+function sourceWriter(event: H3Event, staff: StaffContext, type: string) {
+  return clinicalWriter(event, staff.profile.id, type === 'insurance_pdf' ? 'insurance' : 'clinical')
+}
 
 export async function requireClinical(event: H3Event) {
   const staff = await requireStaff(event)
@@ -24,10 +35,19 @@ export async function requireClinical(event: H3Event) {
 }
 
 let s3: StorageProvider | undefined
-export function sourceStorage(event: H3Event): StorageProvider {
+let insuranceS3: StorageProvider | undefined
+export function sourceStorage(event: H3Event, type = 'clinical_transcript'): StorageProvider {
   const config = useRuntimeConfig(event)
   if (config.storageProviderMode === 'mock') return mockStorage.provider
-  if (config.storageProviderMode === 's3') return s3 ??= createS3Storage(config.awsRegion, config.awsS3Bucket, config.awsS3Prefix)
+  if (config.storageProviderMode === 's3') {
+    const { awsRegion, awsS3Bucket, awsS3Prefix } = config
+    if (type === 'insurance_pdf') {
+      const profile = 'dentassist-ai-storage'
+      if (process.env.AWS_PROFILE !== profile) throw new ApiError('UNAVAILABLE', 'The restricted insurance storage profile is required.')
+      return insuranceS3 ??= createS3Storage(awsRegion, awsS3Bucket, awsS3Prefix, profile)
+    }
+    return s3 ??= createS3Storage(awsRegion, awsS3Bucket, awsS3Prefix)
+  }
   throw new ApiError('UNAVAILABLE')
 }
 
@@ -46,18 +66,25 @@ export async function visiblePatient(staff: StaffContext, id: string) {
   if (!result.data) throw notFound('Patient not found.')
 }
 
-export async function visibleDocument(staff: StaffContext, id: string) {
-  const result = await staff.client.from('documents').select(DOCUMENT_COLUMNS)
-    .eq('id', id).eq('document_type', 'clinical_transcript').maybeSingle()
+export async function visibleDocument(staff: StaffContext, id: string, type: DocumentType | null = 'clinical_transcript') {
+  let request = staff.client.from('documents').select(DOCUMENT_COLUMNS)
+    .eq('id', id)
+  if (type) request = request.eq('document_type', type)
+  const result = await request.maybeSingle()
   if (result.error) throw internalError()
-  if (!result.data) throw notFound('Document not found.')
+  if (!result.data) {
+    // Keep the legacy denial for roles that had no access to the original document route.
+    // The response is identical for a missing ID and other-category IDs for those roles.
+    if (type === null) requireCapability(staff.profile, 'clinical:read')
+    throw notFound('Document not found.')
+  }
   return result.data as DocumentRow
 }
 
 export async function listDocuments(staff: StaffContext, query: z.infer<typeof documentQuery>) {
   const { page, pageSize, patientId, uploadStatus } = query
   const offset = (page - 1) * pageSize
-  let request = staff.client.from('documents').select(DOCUMENT_COLUMNS, { count: 'exact' }).eq('document_type', 'clinical_transcript')
+  let request = staff.client.from('documents').select(DOCUMENT_COLUMNS, { count: 'exact' }).eq('document_type', query.documentType)
   if (patientId) request = request.eq('patient_id', patientId)
   if (uploadStatus) request = request.eq('upload_status', uploadStatus)
   const { data, count, error } = await request.order('created_at', { ascending: false }).order('id').range(offset, offset + pageSize - 1)
@@ -76,35 +103,54 @@ interface PrivateSource {
 }
 
 export async function reserveUpload(event: H3Event, staff: StaffContext, input: z.infer<typeof uploadRequest>) {
+  requireCapability(staff.profile, documentCapability(input.documentType))
   await visiblePatient(staff, input.patientId)
-  if (input.sizeBytes > MAX_SOURCE_BYTES) throw new ApiError('PAYLOAD_TOO_LARGE')
-  if (!/\.txt$/i.test(input.filename) || input.mimeType.toLowerCase() !== TXT_MIME) throw new ApiError('UNSUPPORTED_MEDIA_TYPE')
-  const storage = sourceStorage(event)
-  const write = clinicalWriter(event, staff.profile.id)
+  const insurance = input.documentType === 'insurance_pdf'
+  if (insurance) limitInsuranceRequests(staff.profile.id, 'reserve')
+  const format = storageFormat(insurance ? 'insurance/' : 'clinical/')
+  if (input.sizeBytes > format.limit) throw new ApiError('PAYLOAD_TOO_LARGE')
+  const expectedExtension = insurance ? /\.pdf$/i : /\.txt$/i
+  if (!expectedExtension.test(input.filename) || input.mimeType.toLowerCase() !== format.mime) throw new ApiError('UNSUPPORTED_MEDIA_TYPE')
+  const storage = sourceStorage(event, input.documentType)
+  const write = sourceWriter(event, staff, input.documentType)
   const source = await write<{ id: string, key: string }>('reserve', { ...input, storageMode: storage.mode })
-  const signed = await storage.signUpload({ key: source.key, checksum: input.checksum })
+  const signed = await storage.signUpload({ key: source.key, checksum: input.checksum, sizeBytes: input.sizeBytes })
   return { documentId: source.id, ...signed, expiresInSeconds: SIGNED_URL_SECONDS }
 }
 
-export async function verifyBytes(storage: StorageProvider, source: { key: string, sizeBytes: number, checksum: string }, version?: string) {
+async function verifiedBytes(storage: StorageProvider, source: { key: string, sizeBytes: number, checksum: string }, version?: string) {
   const head = await storage.head(source.key, version)
-  if (head.size > MAX_SOURCE_BYTES) throw new ApiError('PAYLOAD_TOO_LARGE')
+  if (head.size > storageFormat(source.key).limit) throw new ApiError('PAYLOAD_TOO_LARGE')
   if (head.size !== source.sizeBytes || !head.version || (version && head.version !== version)) throw new ApiError('INVALID_SOURCE')
   const bytes = await storage.read(source.key, head.version)
-  return { text: validateText(bytes, head.mime, source), version: head.version }
+  if (bytes.byteLength !== source.sizeBytes || sha256(bytes) !== source.checksum) throw new ApiError('INVALID_SOURCE')
+  return { bytes, mime: head.mime, version: head.version }
+}
+
+type SourceExpectation = { key: string, sizeBytes: number, checksum: string }
+
+export async function verifyBytes(storage: StorageProvider, source: SourceExpectation, version?: string) {
+  const value = await verifiedBytes(storage, source, version)
+  return { text: validateText(value.bytes, value.mime), version: value.version }
+}
+
+export async function verifyPdfBytes(storage: StorageProvider, source: SourceExpectation, version?: string, normalization?: InsuranceNormalization) {
+  const value = await verifiedBytes(storage, source, version)
+  return { pages: await parseInsurancePdf(value.bytes, value.mime, undefined, normalization), version: value.version }
 }
 
 export async function completeDocument(event: H3Event, staff: StaffContext, id: string) {
-  const row = await visibleDocument(staff, id)
+  const row = await visibleDocument(staff, id, null)
   if (row.uploaded_by !== staff.profile.id) throw notFound('Document not found.')
-  const storage = sourceStorage(event)
-  const write = clinicalWriter(event, staff.profile.id)
+  const storage = sourceStorage(event, row.document_type)
+  const write = sourceWriter(event, staff, row.document_type)
   const target = { documentId: id, storageMode: storage.mode }
   let source = await write<PrivateSource>('storage', target)
   if (source.uploadStatus === 'pending') {
     let version: string
     try {
-      version = (await verifyBytes(storage, source)).version
+      const verify = row.document_type === 'insurance_pdf' ? verifyPdfBytes : verifyBytes
+      version = (await verify(storage, source)).version
     }
     catch (error) {
       if (error instanceof ApiError && ['PAYLOAD_TOO_LARGE', 'INVALID_SOURCE', 'UNSUPPORTED_MEDIA_TYPE'].includes(error.code)) {
@@ -122,14 +168,14 @@ export async function completeDocument(event: H3Event, staff: StaffContext, id: 
 
 export async function privateVerifiedSource(event: H3Event, staff: StaffContext, row: DocumentRow, storage: StorageProvider) {
   if (row.upload_status !== 'verified' || row.storage_mode !== storage.mode) throw notFound('Verified source not found.')
-  const source = await clinicalWriter(event, staff.profile.id)<PrivateSource>('storage', { documentId: row.id, storageMode: storage.mode })
+  const source = await sourceWriter(event, staff, row.document_type)<PrivateSource>('storage', { documentId: row.id, storageMode: storage.mode })
   if (!source.version || source.uploadStatus !== 'verified') throw notFound('Verified source not found.')
   return { ...source, version: source.version }
 }
 
 export async function downloadSource(event: H3Event, staff: StaffContext, id: string) {
-  const row = await visibleDocument(staff, id)
-  const storage = sourceStorage(event)
+  const row = await visibleDocument(staff, id, null)
+  const storage = sourceStorage(event, row.document_type)
   const source = await privateVerifiedSource(event, staff, row, storage)
   return { downloadUrl: await storage.signDownload(source.key, source.version), expiresInSeconds: SIGNED_URL_SECONDS }
 }

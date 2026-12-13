@@ -1,7 +1,12 @@
 import { documentQuery } from '../../../shared/schemas/clinical'
-import { listDocuments, requireClinical } from '../../services/documents'
+import { documentCapability, listDocuments } from '../../services/documents'
+
+import { requireStaff } from '../../utils/auth'
+import { requireCapability } from '../../utils/permissions'
 
 export default defineApiHandler(async (event) => {
-  const staff = await requireClinical(event)
-  return await listDocuments(staff, documentQuery.parse(getQuery(event)))
+  const staff = await requireStaff(event)
+  const query = documentQuery.parse(getQuery(event))
+  requireCapability(staff.profile, documentCapability(query.documentType))
+  return await listDocuments(staff, query)
 })

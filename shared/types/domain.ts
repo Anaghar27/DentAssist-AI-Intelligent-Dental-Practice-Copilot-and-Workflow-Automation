@@ -36,3 +36,10 @@ export interface HealthData {
   service: 'dentassist-ai'
   time: string
 }
+
+export interface DashboardMetrics {
+  pendingReviews: number
+  documentsInProgress: number
+  approvedThisWeek: number
+  needsRevision: number
+}

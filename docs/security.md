@@ -103,3 +103,23 @@ prefix. There is no automated cleanup or application-level quota in M2.
 OpenAI prompts, raw output and transcript bytes are excluded from logs. Draft facts are accepted
 only with exact, role-matched evidence from the transcript. A quote alone cannot establish clinical
 accuracy. The application preserves missing assessment as null and all drafts require review.
+
+## Insurance PDFs and OpenAI
+
+Administrative staff and practice administrators can reserve and verify synthetic PDFs. The
+insurance S3 adapter uses only the configured `dentassist-ai-storage` profile through the shared
+AWS configuration files. Insurance version IDs and object keys stay server-side. The insurance PUT signs the exact
+reserved size and `If-None-Match: *` alongside the checksum, MIME type, and SSE-S3. The browser
+sets Content-Length from the file body. CORS for the approved local origins permits the
+conditional header. Completion still verifies the stored bytes and binds the exact version.
+
+PDF text extraction runs in a worker with time, heap, concurrency, page and output limits. It uses
+only uploaded bytes. It performs no OCR and handles no document actions or embedded files.
+The optional OpenAI insurance adapter sends normalized synthetic text and a strict response
+schema to the Responses API with `store: false`. Exact citations and deterministic field checks gate persistence. Missing or ambiguous
+values require human review. These extracts cannot establish coverage, eligibility or payment.
+
+Clinical and insurance inference share the server-only `NUXT_OPENAI_API_KEY`. Live use requires
+approval and access to a model that supports Structured Outputs. Insurance can have its own
+model setting or use the configured clinical model. Public deployment remains blocked by the Nuxt 3
+lifecycle and unresolved npm advisories tracked in the milestone handoffs.

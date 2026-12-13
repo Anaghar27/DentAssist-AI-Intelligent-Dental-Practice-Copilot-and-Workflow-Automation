@@ -1,8 +1,7 @@
-// DentAssist AI | Nuxt 3 configuration (Milestone 1)
-// Nuxt 3 is intentionally pinned (see docs/decisions/0001-nuxt-3-pin.md for EOL risk).
+import { createRequire } from 'node:module'
 
 export default defineNuxtConfig({
-  modules: ['@nuxtjs/supabase', '@nuxtjs/tailwindcss', '@nuxt/eslint'],
+  modules: ['@nuxtjs/supabase', '@nuxt/eslint'],
   devtools: { enabled: false },
 
   app: {
@@ -33,7 +32,12 @@ export default defineNuxtConfig({
     openaiClinicalModel: '',
     clinicalDeadlineMs: 30000,
     clinicalMockScenario: '',
+    insuranceProviderMode: 'mock',
+    openaiInsuranceModel: '',
+    insuranceDeadlineMs: 30000,
+    insuranceMockScenario: '',
   },
+  srcDir: '.',
 
   routeRules: {
     '/api/**': {
@@ -53,9 +57,15 @@ export default defineNuxtConfig({
 
   compatibilityDate: '2026-12-12',
 
+  nitro: { externals: { traceInclude: [createRequire(import.meta.url).resolve('unpdf/pdfjs')] } },
+
   typescript: {
     strict: true,
     typeCheck: false, // run explicitly via `npm run typecheck`
+  },
+
+  postcss: {
+    plugins: { 'tailwindcss/nesting': {}, 'tailwindcss': {} },
   },
 
   eslint: {
@@ -85,9 +95,5 @@ export default defineNuxtConfig({
         detectSessionInUrl: false,
       },
     },
-  },
-
-  tailwindcss: {
-    viewer: false,
   },
 })

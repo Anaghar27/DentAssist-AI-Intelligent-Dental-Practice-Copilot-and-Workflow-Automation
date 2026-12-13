@@ -6,10 +6,15 @@ export const MAX_TRANSCRIPT_CHARACTERS = 20_000
 export const TXT_MIME = 'text/plain'
 export const SIGNED_URL_SECONDS = 300
 
+export const MAX_PDF_BYTES = 5 * 1024 * 1024
+export const PDF_MIME = 'application/pdf'
+export const documentType = z.enum(['clinical_transcript', 'insurance_pdf'])
+export type DocumentType = z.infer<typeof documentType>
+
 const uuid = z.uuid()
 export const uploadRequest = z.strictObject({
   patientId: uuid,
-  documentType: z.literal('clinical_transcript'),
+  documentType,
   filename: z.string().min(5).max(255).refine(name => !/[\\/]/.test(name) && !Array.from(name).some(char => char.charCodeAt(0) < 32)),
   mimeType: z.string().max(100),
   sizeBytes: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
@@ -25,6 +30,7 @@ export const generationRequest = z.strictObject({
 
 export const documentQuery = paginationQuerySchema.extend({
   patientId: uuid.optional(),
+  documentType: documentType.default('clinical_transcript'),
   uploadStatus: z.enum(['pending', 'verified', 'rejected']).optional(),
 })
 export const clinicalStatus = z.enum(['submitted', 'processing', 'pending_review', 'needs_revision', 'approved', 'rejected', 'failed'])

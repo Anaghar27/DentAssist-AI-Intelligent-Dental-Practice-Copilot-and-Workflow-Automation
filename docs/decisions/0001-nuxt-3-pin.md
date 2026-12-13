@@ -1,6 +1,6 @@
 # ADR 0001: Keep Nuxt 3 despite end of life
 
-- Status: Accepted for M1, **flagged as release blocker**
+- Status: Superseded by the approved Nuxt 4 upgrade on 2026-12-12
 - Date: 2026-12-12
 
 ## Context
@@ -31,3 +31,14 @@ Pin `nuxt@3.21.11`, the last 3.x release. Do not upgrade in M1.
 ## Consequences
 Before any public deployment (M6), either migrate to Nuxt 4 (recommended) or buy extended support.
 This decision must be revisited at the start of M2.
+
+
+## Approved security upgrade
+
+The owner approved the move to `nuxt@4.7.1`. It resolves the direct Nuxt advisories listed above.
+The project keeps the root `srcDir`, uses Nitro 2.14.0, and aligns the direct Vue Router pin with
+Nuxt at 5.7.1. The h3 pin and Node.js development version are preserved. The original Milestone 1
+decision is retained here for historical context.
+
+The final npm audit results and remaining archive-tooling risks are recorded in the
+[Milestone 3 dependency follow-up](../milestones/03.md#dependency-follow-up).

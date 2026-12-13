@@ -131,7 +131,12 @@ describe('M1-A7: clinical records are hidden from admin staff', () => {
     expect(await ids(sessions.admin_staff, 'workflows')).not.toContain(FIXTURE_IDS.clinicalWorkflow)
     expect(await ids(sessions.admin_staff, 'documents')).not.toContain(FIXTURE_IDS.clinicalDocument)
     expect(await ids(sessions.admin_staff, 'reviews')).toEqual([])
-    expect(await ids(sessions.admin_staff, 'ai_runs')).toEqual([])
+    const clinicalFlows = await setup.from('workflows').select('id').eq('workflow_type', 'clinical')
+    expect(clinicalFlows.error).toBeNull()
+    expect(clinicalFlows.data?.map(flow => flow.id)).toContain(FIXTURE_IDS.clinicalWorkflow)
+    const clinicalRuns = await sessions.admin_staff.from('ai_runs').select('id')
+      .in('workflow_id', clinicalFlows.data!.map(flow => flow.id))
+    expect(clinicalRuns).toMatchObject({ error: null, data: [] })
   })
 
   it('positive control: dentist, assistant and practice_admin read the clinical fixture', async () => {

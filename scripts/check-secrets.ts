@@ -42,7 +42,7 @@ const patterns: { label: string, regex: RegExp }[] = [
   { label: 'private key block', regex: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
   { label: 'service key env assignment', regex: /^\s*(NUXT_SUPABASE_SECRET_KEY|SUPABASE_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SERVICE_KEY)\s*=\s*[^\s<#]/m },
   { label: 'AWS access key id', regex: /AKIA[0-9A-Z]{16}/ },
-  { label: 'OpenAI/Anthropic style API key', regex: /\b(sk-[A-Za-z0-9]{20,}|sk-(?:proj|ant)-[A-Za-z0-9_-]{20,})\b/ },
+  { label: 'Model provider API key', regex: /\b(sk-[A-Za-z0-9]{20,}|sk-(?:proj|ant)-[A-Za-z0-9_-]{20,})\b/ },
 ]
 const jwtRegex = /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g
 

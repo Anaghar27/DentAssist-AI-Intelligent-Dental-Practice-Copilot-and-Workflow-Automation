@@ -27,7 +27,8 @@ for (const role of roles) {
       await login(page, role.key)
       await expect(page).toHaveURL('/dashboard')
       await expect(page.getByTestId('current-user')).toContainText(role.label)
-      await expect(page.getByText('Not available', { exact: true })).toHaveCount(4)
+      const metrics = page.getByRole('region', { name: 'Practice metrics' }).locator('dl > dd:first-of-type')
+      await expect(metrics).toHaveText([/^\d+$/, /^\d+$/, /^\d+$/, /^\d+$/])
       const toggle = page.getByTestId('mobile-nav-toggle')
       if (mobile) {
         await expect(toggle).toHaveAttribute('aria-expanded', 'false')

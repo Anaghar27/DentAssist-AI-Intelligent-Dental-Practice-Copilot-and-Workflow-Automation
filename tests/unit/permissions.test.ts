@@ -43,7 +43,7 @@ describe('navigationFor', () => {
   it('exposes no links to unimplemented features', () => {
     for (const role of STAFF_ROLES) {
       for (const item of navigationFor(role)) {
-        if (item.to) expect(['/dashboard', '/patients', '/clinical-notes']).toContain(item.to)
+        if (item.to) expect(['/dashboard', '/patients', '/clinical-notes', '/insurance']).toContain(item.to)
       }
     }
   })

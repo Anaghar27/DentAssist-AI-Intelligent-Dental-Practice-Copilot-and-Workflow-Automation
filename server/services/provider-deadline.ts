@@ -1,5 +1,4 @@
 import { ApiError } from '../utils/errors'
-import type { ClinicalProvider, ProviderOutput } from '../providers/clinical-ai'
 
 function isTransient(error: unknown) {
   const value = error as { status?: number, name?: string } | null
@@ -8,9 +7,12 @@ function isTransient(error: unknown) {
     || value?.name === 'APIConnectionError' || value?.name === 'APIConnectionTimeoutError'
 }
 
-export async function extractWithDeadline(provider: ClinicalProvider, text: string, deadlineMs: number, onAttempt: () => void) {
+export async function extractWithDeadline<Input, Output>(
+  provider: { extract: (input: Input, signal: AbortSignal) => Promise<Output> },
+  input: Input, deadlineMs: number, onAttempt: () => void,
+) {
   const signal = AbortSignal.timeout(deadlineMs)
-  return await new Promise<ProviderOutput>((resolve, reject) => {
+  return await new Promise<Output>((resolve, reject) => {
     const deadline = () => reject(new ApiError('TIMEOUT'))
     signal.addEventListener('abort', deadline, { once: true })
     void (async () => {
@@ -18,10 +20,11 @@ export async function extractWithDeadline(provider: ClinicalProvider, text: stri
         if (signal.aborted) throw new ApiError('TIMEOUT')
         onAttempt()
         try {
-          return await provider.extract(text, signal)
+          return await provider.extract(input, signal)
         }
         catch (error) {
           if (signal.aborted) throw new ApiError('TIMEOUT')
+          if (error instanceof ApiError) throw error
           if (attempt === 0 && isTransient(error)) continue
           throw new ApiError('PROVIDER_FAILURE')
         }

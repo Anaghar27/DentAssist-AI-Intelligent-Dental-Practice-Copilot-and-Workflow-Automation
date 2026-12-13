@@ -6,6 +6,7 @@ export type ApiErrorCode
     | 'METHOD_NOT_ALLOWED'
     | 'INTERNAL_ERROR'
     | 'CONFLICT'
+    | 'PRECONDITION_FAILED'
     | 'PAYLOAD_TOO_LARGE'
     | 'UNSUPPORTED_MEDIA_TYPE'
     | 'INVALID_SOURCE'

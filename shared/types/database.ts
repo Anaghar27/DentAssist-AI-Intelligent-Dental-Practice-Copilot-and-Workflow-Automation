@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "ai_runs": {
                   Row: {
-                    "article_id": string | null,"created_at": string,"error_code": string | null,"id": string,"input_tokens": number | null,"latency_ms": number | null,"model_id": string,"output_tokens": number | null,"prompt_version": string,"provider": string,"requested_by": string,"status": string,"task_type": string,"workflow_id": string | null
+                    "article_id": string | null,"created_at": string,"error_code": string | null,"id": string,"input_tokens": number | null,"latency_ms": number | null,"model_id": string,"output_tokens": number | null,"prompt_version": string,"provider": string,"requested_by": string,"schema_version": string | null,"status": string,"task_type": string,"workflow_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "article_id"?: string | null,"created_at"?: string,"error_code"?: string | null,"id"?: string,"input_tokens"?: number | null,"latency_ms"?: number | null,"model_id": string,"output_tokens"?: number | null,"prompt_version": string,"provider": string,"requested_by": string,"status": string,"task_type": string,"workflow_id"?: string | null
+                    "article_id"?: string | null,"created_at"?: string,"error_code"?: string | null,"id"?: string,"input_tokens"?: number | null,"latency_ms"?: number | null,"model_id": string,"output_tokens"?: number | null,"prompt_version": string,"provider": string,"requested_by": string,"schema_version"?: string | null,"status": string,"task_type": string,"workflow_id"?: string | null
                   }
                   Update: {
-                    "article_id"?: string | null,"created_at"?: string,"error_code"?: string | null,"id"?: string,"input_tokens"?: number | null,"latency_ms"?: number | null,"model_id"?: string,"output_tokens"?: number | null,"prompt_version"?: string,"provider"?: string,"requested_by"?: string,"status"?: string,"task_type"?: string,"workflow_id"?: string | null
+                    "article_id"?: string | null,"created_at"?: string,"error_code"?: string | null,"id"?: string,"input_tokens"?: number | null,"latency_ms"?: number | null,"model_id"?: string,"output_tokens"?: number | null,"prompt_version"?: string,"provider"?: string,"requested_by"?: string,"schema_version"?: string | null,"status"?: string,"task_type"?: string,"workflow_id"?: string | null
                   }
                   Relationships: [
                     {

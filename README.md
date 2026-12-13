@@ -4,23 +4,25 @@ A portfolio demonstration of a dental-practice workflow copilot for a single fic
 **All data is synthetic.** This is not a clinical product, not a medical device and makes no
 regulatory (including HIPAA) compliance claims. Never enter real patient information.
 
-**Current status: Milestone 1 is verified. Milestone 2 is complete with 11/11 acceptance criteria passed and a manual review by the project owner.**
+**Milestones 1 and 2 are complete. Milestone 3 implements synthetic dental insurance drafts and is at the review gate.**
 See the [milestone tracker](docs/milestones/README.md), [Milestone 1 evidence](docs/milestones/01.md),
-and the [Milestone 2 handoff](docs/milestones/02.md).
+the [Milestone 2 handoff](docs/milestones/02.md), and the [Milestone 3 handoff](docs/milestones/03.md).
 
 ## Stack
 
 | Layer | Choice |
 | --- | --- |
-| App | Nuxt 3.21.11 (Vue 3.5, Nitro 2, TypeScript strict), Tailwind CSS 3.4 |
+| App | Nuxt 4.7.1 (Vue 3.5, Nitro 2.14, TypeScript strict), Tailwind CSS 3.4 |
 | Auth | Supabase Auth (email/password, public sign-up disabled) via `@nuxtjs/supabase` 2.1.0 |
 | Database | PostgreSQL 17 (local Supabase), Row Level Security, pgvector 0.8 |
 | Validation | Zod 4 |
+| Document processing | Private versioned S3 or mock, unpdf for searchable PDFs |
+| Extraction | OpenAI for clinical and insurance extraction, with one shared server key and deterministic mocks |
 | Quality | ESLint 10 (`@nuxt/eslint`), vue-tsc, Vitest 5, pgTAP |
 
-> **Release blocker:** Nuxt 3 reached end of life on 31 July 2026 and has published advisories that
-> are fixed only in Nuxt 4. The project intentionally stays on Nuxt 3 per the agreed plan. See
-> [docs/decisions/0001-nuxt-3-pin.md](docs/decisions/0001-nuxt-3-pin.md).
+> **Release security:** The project upgraded from Nuxt 3 to Nuxt 4.7.1. Review the remaining
+> archive-tooling advisories before public deployment. See the
+> [dependency follow-up](docs/milestones/03.md#dependency-follow-up).
 
 ## Prerequisites
 
@@ -38,9 +40,9 @@ No hosted Supabase project or cloud credentials are needed.
 npm ci                      # installs exact lockfile versions; runs `nuxt prepare`
 npm run db:start            # supabase start: local Postgres/Auth/REST in Docker, applies migrations
 npm run env:local           # writes .env (gitignored): public URL, publishable key, demo password
-npm run env:clinical        # adds a restricted local PostgreSQL writer for clinical operations
+npm run env:clinical        # adds the restricted local draft writer
 npm run db:seed             # fictional staff accounts, 20 fictional patients, test fixtures
-NUXT_STORAGE_PROVIDER_MODE=mock NUXT_AI_PROVIDER_MODE=mock npm run dev
+NUXT_STORAGE_PROVIDER_MODE=mock NUXT_AI_PROVIDER_MODE=mock NUXT_INSURANCE_PROVIDER_MODE=mock npm run dev
 ```
 
 Sign in at `/login` with any demo account below. The password is the `DEMO_STAFF_PASSWORD` value
@@ -60,7 +62,14 @@ Open [the local app](http://127.0.0.1:3000) and sign in as a dentist, assistant,
 administrator. In **Clinical documentation → New clinical draft**, choose a fictional patient and
 sample, paste a synthetic transcript, or upload a UTF-8 TXT file. The saved draft shows the verified
 source, SOAP fields, evidence, and warnings. Drafts stay pending review in Milestone 2.
-The command above uses mock storage and AI even if your local environment has live settings.
+Sign in as administrative staff or practice administrator to open
+[Insurance processing](http://127.0.0.1:3000/insurance). Choose **New insurance draft**, select a
+fictional patient, and upload `data/synthetic-insurance/cedar.pdf`. Extract the draft and compare the
+network tiers to the source. For page jumps, try `multipage.pdf` and choose a page 2 evidence item.
+Reopen the draft from the insurance list. The result stays pending review and the document must be
+a searchable PDF of up to 5 MiB, 15 pages and 50,000 normalized characters.
+
+The command above explicitly uses mock storage and both mock AI adapters.
 
 To reset a disposable local demo database, run `npm run db:reset && npm run env:clinical && npm run db:seed`.
 Mock source bytes live in process memory and are lost when that server stops. Reset and reseed to clear
@@ -69,8 +78,12 @@ S3 bucket and OpenAI. See [security.md](docs/security.md) for authorized live se
 [Milestone 2 handoff](docs/milestones/02.md#final-configuration-and-live-verification) for live evidence.
 The gitignored `.env` has commented live-provider settings from `.env.example`. Fill those in locally
 when approved. Rerunning `npm run env:local` preserves provider settings and the clinical writer URL.
-For an existing local M1 stack, run `supabase migration up` and then `npm run env:clinical` to
-apply M2 and provision the writer without resetting the database.
+For an existing local stack, confirm your target is local, then run `supabase migration up --local`.
+This applies pending migrations in place. Run `npm run env:clinical` if the restricted writer has not
+been set up. Both AI workflows default to mock. For approved live use, set `NUXT_AI_PROVIDER_MODE=openai` for
+clinical drafts and `NUXT_INSURANCE_PROVIDER_MODE=openai` for insurance. Both read the existing
+`NUXT_OPENAI_API_KEY`. Insurance uses `NUXT_OPENAI_CLINICAL_MODEL` unless you set
+`NUXT_OPENAI_INSURANCE_MODEL`. See the [Milestone 3 handoff](docs/milestones/03.md) before a live test.
 
 ## Scripts
 
@@ -82,6 +95,7 @@ apply M2 and provision the writer without resetting the database.
 | `test` | Unit tests (pure functions, no network) |
 | `test:integration` | **Real** RLS and HTTP API tests against local Supabase and the production build (run `build` and `db:start` first) |
 | `test:e2e` | Playwright Chromium against the production build, real local Supabase, and mock providers |
+| `eval:insurance` | Compare insurance field and evidence results to independent synthetic PDF ground truth |
 | `eval:clinical` | Compare mock SOAP and evidence to independent synthetic ground truth |
 | `db:start`, `db:stop`, `db:status` | Local Supabase stack |
 | `db:reset` | Recreate the local database from migrations (local only) |
@@ -95,9 +109,9 @@ Full verification sequence:
 
 ```bash
 npm ci && npm run lint && npm run typecheck && npm test && npm run build
-npm run db:reset && npm run env:clinical && npm run db:seed
+npm run db:start && npm run env:local && npm run env:clinical && npm run db:seed
 npm run test:integration && npm run db:test
-npm run eval:clinical && npm run check:secrets
+npm run eval:clinical && npm run eval:insurance && npm run check:secrets
 npx playwright install chromium
 npm run test:e2e
 ```
@@ -114,3 +128,5 @@ local Auth sign-in rate limit. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an in
 - [Security](docs/security.md)
 - [Decisions](docs/decisions/)
 - [Milestone 1 record](docs/milestones/01.md)
+- [Milestone 2 record](docs/milestones/02.md)
+- [Milestone 3 verification and review gate](docs/milestones/03.md)

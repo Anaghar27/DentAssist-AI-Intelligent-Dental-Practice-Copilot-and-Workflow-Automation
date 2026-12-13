@@ -1,14 +1,15 @@
 import { GetBucketVersioningCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { fromIni } from '@aws-sdk/credential-provider-ini'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
-import { MAX_SOURCE_BYTES, SIGNED_URL_SECONDS, TXT_MIME } from '../../shared/schemas/clinical'
+import { SIGNED_URL_SECONDS } from '../../shared/schemas/clinical'
 import { ApiError, notFound } from '../utils/errors'
-import { uploadHeaders, type StorageProvider, type UploadSpec } from './storage'
+import { insuranceUploadSize, storageFormat, uploadHeaders, type StorageProvider, type UploadSpec } from './storage'
 
-export function createS3Storage(region: string, bucket: string, prefix: string): StorageProvider {
+export function createS3Storage(region: string, bucket: string, prefix: string, profile?: string): StorageProvider {
   if (!region || !bucket || !/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(prefix)) throw new ApiError('UNAVAILABLE')
-  const client = new S3Client({ region, maxAttempts: 1, requestChecksumCalculation: 'WHEN_REQUIRED', ignoreConfiguredEndpointUrls: true })
+  const client = new S3Client({ region, credentials: profile ? fromIni({ profile }) : undefined, maxAttempts: 1, requestChecksumCalculation: 'WHEN_REQUIRED', ignoreConfiguredEndpointUrls: true })
   const keyFor = (key: string) => {
-    if (!/^clinical\/[\da-f-]{36}\.txt$/.test(key)) throw new ApiError('UNAVAILABLE')
+    if (!/^(?:clinical\/[\da-f-]{36}\.txt|insurance\/[\da-f-]{36}\.pdf)$/.test(key)) throw new ApiError('UNAVAILABLE')
     return `${prefix}/${key}`
   }
   const versionFor = (version?: string) => {
@@ -23,10 +24,13 @@ export function createS3Storage(region: string, bucket: string, prefix: string):
   }
 
   function putCommand(source: UploadSpec, body?: Uint8Array) {
+    const size = insuranceUploadSize(source)
     return new PutObjectCommand({
       Bucket: bucket,
       Key: keyFor(source.key),
-      ContentType: TXT_MIME,
+      ContentType: storageFormat(source.key).mime,
+      ContentLength: size,
+      IfNoneMatch: size === undefined ? undefined : '*',
       ChecksumSHA256: uploadHeaders(source.checksum)['x-amz-checksum-sha256'],
       ServerSideEncryption: 'AES256',
       Body: body,
@@ -49,13 +53,18 @@ export function createS3Storage(region: string, bucket: string, prefix: string):
     mode: 's3',
     signUpload: source => mapStorage(async () => {
       await checkVersioning()
-      const requiredHeaders = uploadHeaders(source.checksum)
+      const requiredHeaders = uploadHeaders(source.checksum, storageFormat(source.key).mime)
+      const size = insuranceUploadSize(source)
+      const browserHeaders = size === undefined ? requiredHeaders : { ...requiredHeaders, 'if-none-match': '*' }
+      // XMLHttpRequest sends the File's Content-Length. Scripts cannot set this header.
+      const signable = new Set(Object.keys(browserHeaders))
+      if (size !== undefined) signable.add('content-length')
       const uploadUrl = await getSignedUrl(client, putCommand(source), {
         expiresIn: SIGNED_URL_SECONDS,
-        signableHeaders: new Set(Object.keys(requiredHeaders)),
+        signableHeaders: signable,
         unhoistableHeaders: new Set(['x-amz-checksum-sha256', 'x-amz-server-side-encryption']),
       })
-      return { uploadUrl, requiredHeaders }
+      return { uploadUrl, requiredHeaders: browserHeaders }
     }),
     put: (source, bytes) => mapStorage(async () => {
       await checkVersioning()
@@ -80,7 +89,7 @@ export function createS3Storage(region: string, bucket: string, prefix: string):
           const next = await reader.read()
           if (next.done) break
           size += next.value.length
-          if (size > MAX_SOURCE_BYTES) throw new ApiError('PAYLOAD_TOO_LARGE')
+          if (size > storageFormat(key).limit) throw new ApiError('PAYLOAD_TOO_LARGE')
           chunks.push(next.value)
         }
       }
@@ -94,8 +103,8 @@ export function createS3Storage(region: string, bucket: string, prefix: string):
       Bucket: bucket,
       Key: keyFor(key),
       VersionId: versionFor(version),
-      ResponseContentType: 'text/plain; charset=utf-8',
-      ResponseContentDisposition: 'attachment; filename="transcript.txt"',
+      ResponseContentType: storageFormat(key).downloadMime,
+      ResponseContentDisposition: `attachment; filename="${storageFormat(key).filename}"`,
       ResponseCacheControl: 'private, no-store',
     }), { expiresIn: SIGNED_URL_SECONDS })),
   }

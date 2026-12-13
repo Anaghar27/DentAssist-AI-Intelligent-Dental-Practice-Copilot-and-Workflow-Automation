@@ -1,0 +1,42 @@
+{
+  "cedar": {
+    "values": {
+      "provider": "Cedar Demo Dental Benefits", "planName": "Cedar Choice Dental PPO", "memberName": "Fictional Cedar Member",
+      "memberId": "DEMO-MEMBER-001", "groupNumber": "DEMO-GRP-2027", "planType": "PPO", "effectiveDate": "2027-01-01", "currency": "USD",
+      "inNetwork.annualMaximumCents": 150000, "inNetwork.individualDeductibleCents": 5000, "inNetwork.familyDeductibleCents": 15000,
+      "outOfNetwork.annualMaximumCents": 100000, "outOfNetwork.individualDeductibleCents": 10000, "outOfNetwork.familyDeductibleCents": 30000,
+      "inNetwork.preventivePct": 100, "inNetwork.basicPct": 80, "inNetwork.majorPct": 50,
+      "outOfNetwork.preventivePct": 80, "outOfNetwork.basicPct": 60, "outOfNetwork.majorPct": 40,
+      "exclusions": ["Cosmetic whitening"]
+    },
+    "warnings": []
+  },
+  "missing": { "values": { "provider": "Missing Demo Dental" }, "warnings": ["MISSING_IDENTIFIER:memberId", "MISSING_IDENTIFIER:groupNumber"] },
+  "zero": {
+    "values": { "currency": "USD", "inNetwork.annualMaximumCents": 0, "outOfNetwork.preventivePct": 0, "inNetwork.individualDeductibleCents": 0, "outOfNetwork.familyDeductibleCents": 0, "exclusions": [], "frequencyLimits": [] }
+  },
+  "conflict": { "values": { "groupNumber": "DEMO-GRP-2028", "currency": "USD" }, "conflicts": ["memberId", "inNetwork.annualMaximumCents", "exclusions"] },
+  "tiers": {
+    "values": { "currency": "USD", "inNetwork.preventivePct": 99.5, "outOfNetwork.preventivePct": 50, "inNetwork.basicPct": 80, "outOfNetwork.basicPct": 70, "inNetwork.orthodonticPct": 0, "outOfNetwork.orthodonticPct": 12.5, "outOfNetwork.individualDeductibleCents": 1234 }
+  },
+  "frequency": {
+    "values": { "waitingPeriod": "Six months for major services", "frequencyLimits": ["Exams twice per calendar year", "Bitewings once per calendar year"], "exclusions": ["Cosmetic services", "Replacement of lost appliances"] }
+  },
+  "currency": {
+    "values": { "currency": "CAD", "inNetwork.annualMaximumCents": 123456 }
+  },
+  "ambiguous": { "values": {} },
+  "other": {
+    "values": { "planType": "other", "otherPlanTypeLabel": "Demo Direct Reimbursement", "memberId": "000-000/7", "groupNumber": "0001-XX", "effectiveDate": "2028-02-29", "benefitPeriod.start": "2028-01-01", "benefitPeriod.end": "2028-12-31" },
+    "warnings": []
+  },
+  "injection": { "values": { "provider": "Fictional Controls", "inNetwork.preventivePct": 70, "planType": "EPO" } },
+  "reversed": { "values": { "planType": "indemnity" }, "conflicts": ["benefitPeriod.start", "benefitPeriod.end"] },
+  "multipage": {
+    "values": { "provider": "Multiple Pages Demo", "currency": "USD", "inNetwork.preventivePct": 100, "outOfNetwork.preventivePct": 75, "outOfNetwork.annualMaximumCents": 77500 },
+    "evidencePages": { "outOfNetwork.preventivePct": 2, "outOfNetwork.annualMaximumCents": 2 }
+  },
+  "table": {"values": {"currency": "USD", "outOfNetwork.annualMaximumCents": 7500, "inNetwork.annualMaximumCents": 27500, "outOfNetwork.preventivePct": 50, "inNetwork.preventivePct": 100}, "evidencePages": {"outOfNetwork.annualMaximumCents": 1, "inNetwork.preventivePct": 1}},
+  "tier-draw-order": { "values": { "currency": "USD", "inNetwork.annualMaximumCents": 150000, "outOfNetwork.annualMaximumCents": 100000 } },
+  "tier-ambiguous-position": { "values": {}, "warnings": ["AMBIGUOUS_TIER:null", "MISSING_IDENTIFIER:memberId", "MISSING_IDENTIFIER:groupNumber"] }
+}

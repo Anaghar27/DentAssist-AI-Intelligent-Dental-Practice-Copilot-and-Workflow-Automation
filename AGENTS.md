@@ -18,8 +18,8 @@ Claude Code and others).
 
 - Node.js 24.24.0 (`.nvmrc`), npm with the single `package-lock.json`. Use `npm ci`. Exact versions only
   (`.npmrc` has `save-exact=true`).
-- **Nuxt 3 is pinned on purpose** (Nuxt 3 EOL 2026-07-31). Do not upgrade to Nuxt 4 without an
-  explicit decision. See `docs/decisions/0001-nuxt-3-pin.md`.
+- **Nuxt 4.7.1 is pinned** following the approved security upgrade. Preserve the root app layout
+  and obtain explicit approval for any future major framework upgrade. See `docs/decisions/0001-nuxt-3-pin.md`.
 - `h3@1.15.11` is a direct dependency to keep Nitro's h3 v1 hoisted (an eslint tool pulls h3 v2).
   Do not remove it.
 - `typescript` stays on 5.9.x (vue-tsc does not support the native TypeScript 7 compiler).
@@ -37,7 +37,7 @@ npm run check:secrets
 
 ## Architecture rules
 
-- Layout: Nuxt 3 root `srcDir` (`pages/`, `layouts/`, `components/`, `composables/`,
+- Layout: Nuxt 4 with the root `srcDir` (`pages/`, `layouts/`, `components/`, `composables/`,
   `middleware/`), Nitro API in `server/api`, shared types/schemas/permissions in `shared/`
   (`#shared/...` alias in app code; relative imports in `server/`).
 - API handlers use `defineApiHandler` (`server/utils/errors.ts`): envelope

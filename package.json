@@ -29,10 +29,12 @@
     "db:types": "supabase gen types typescript --schema public > shared/types/database.ts",
     "db:seed": "tsx scripts/seed-demo-data.ts",
     "env:local": "tsx scripts/write-local-env.ts",
-    "check:secrets": "tsx scripts/check-secrets.ts"
+    "check:secrets": "tsx scripts/check-secrets.ts",
+    "eval:insurance": "tsx scripts/evaluate-insurance.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1189.0",
+    "@aws-sdk/credential-provider-ini": "3.973.35",
     "@aws-sdk/s3-request-presigner": "3.1189.0",
     "@langchain/core": "1.5.4",
     "@langchain/openai": "1.8.8",
@@ -40,15 +42,15 @@
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.0",
     "h3": "1.15.11",
-    "nuxt": "3.21.11",
+    "nuxt": "4.7.1",
     "pg": "8.23.1",
+    "unpdf": "3.1.0",
     "vue": "3.5.47",
-    "vue-router": "4.6.5",
+    "vue-router": "5.7.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@nuxt/eslint": "1.17.0",
-    "@nuxtjs/tailwindcss": "6.14.0",
     "@playwright/test": "1.66.0",
     "@types/node": "24.19.5",
     "@types/pg": "8.23.1",
@@ -58,10 +60,5 @@
     "typescript": "5.9.3",
     "vitest": "5.1.2",
     "vue-tsc": "3.4.1"
-  },
-  "overrides": {
-    "@nuxt/nitro-server@3.21.11": {
-      "nitropack": "2.13.6"
-    }
   }
 }

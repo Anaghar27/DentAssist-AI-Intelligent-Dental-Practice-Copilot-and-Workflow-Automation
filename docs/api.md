@@ -30,6 +30,18 @@ Public. `200 { status: "ok", service: "dentassist-ai", time }`. No database deta
 | 401 | No session, or the session/JWT failed verification |
 | 403 | Authenticated but no active staff profile (inactive or missing) |
 
+### `GET /api/dashboard/metrics`
+
+Requires an active staff profile. Counts use the caller's session and existing row-level security.
+The dashboard refreshes when its tab regains focus or becomes visible, and every 15 seconds while visible.
+
+| Field | Count |
+| --- | --- |
+| `pendingReviews` | Workflows in `pending_review` |
+| `documentsInProgress` | Distinct documents with a pending upload or at least one `submitted` or `processing` workflow |
+| `approvedThisWeek` | Approval decisions since Monday at 00:00 UTC |
+| `needsRevision` | Workflows in `needs_revision` |
+
 ### `GET /api/patients?page=&pageSize=`
 - `page`: integer 1–10000, default 1. `pageSize`: integer 1–100, default 20. Unknown or repeated
   parameters return 400.
@@ -44,16 +56,18 @@ Public. `200 { status: "ok", service: "dentassist-ai", time }`. No database deta
 - 200: `PatientSummary`. 404 when the patient is missing **or not visible** (indistinguishable by
   design).
 
-### Clinical document and draft endpoints
+### Shared document and clinical draft endpoints
 
-All require an active dentist, assistant, or practice administrator session. Documents are clinical
-transcripts only. Completion also requires ownership of the upload. IDs are UUIDs.
+Clinical operations require an active dentist, assistant, or practice administrator. Shared
+document operations authorize the requested category using the session and existing RLS.
+`insurance_pdf` requires administrative staff or practice administrator. Completion also requires
+ownership of the upload. IDs are UUIDs.
 
 | Method and path | Input | Success data |
 | --- | --- | --- |
 | `POST /api/documents/upload-url` | `patientId`, `documentType: "clinical_transcript"`, `filename`, `mimeType: "text/plain"`, `sizeBytes`, SHA-256 hex `checksum` | 201 `{ documentId, uploadUrl, requiredHeaders, expiresInSeconds }` |
 | `POST /api/documents/complete` | `{ documentId }` after signed PUT succeeds | 200 `{ documentId, uploadStatus: "verified", sizeBytes }`. A repeat preserves the bound version. |
-| `GET /api/documents` | `page`, `pageSize`, optional `patientId`, `uploadStatus` | 200 `{ items, pagination }` |
+| `GET /api/documents` | `page`, `pageSize`, optional `patientId`, `uploadStatus`, `documentType` (defaults to clinical) | 200 `{ items, pagination }` |
 | `GET /api/documents/:id` | Document ID | 200 safe metadata, including `sourceAvailable` |
 | `GET /api/documents/:id/download-url` | Verified document ID | 200 `{ downloadUrl, expiresInSeconds }` |
 | `POST /api/clinical-notes/generate` | `patientId`, exactly one of `transcript` or `documentId`, `idempotencyKey` | 201 new or 200 replay, with the clinical note detail |
@@ -70,6 +84,30 @@ The clinical endpoints use 409 for in-progress or conflicting requests and a fai
 restart work. Uploads use 413 for size, 415 for file type, and 422 for invalid bodies, text or checksum.
 Provider errors use 502, configuration or storage unavailability 503, and deadline expiry 504.
 Authentication and resource checks keep the existing 401, 403 and 404 behavior.
+
+### Insurance draft endpoints
+
+Use `documentType: "insurance_pdf"` and `mimeType: "application/pdf"` at the shared upload
+endpoint. The server validates the checksum, exact bytes, PDF type, page limits and readability
+on completion, then binds the verified storage version. The same version is verified before
+extraction. The upload and download URLs use the existing five-minute contract. Insurance PUTs
+bind the exact reserved Content-Length and require the returned `If-None-Match: *` header, so an
+existing object cannot be overwritten. Send the selected PDF as the request body so the browser
+sets Content-Length. The normalized source endpoint uses the version recorded on the draft so
+evidence offsets remain stable.
+
+| Method and path | Input | Success data |
+| --- | --- | --- |
+| `POST /api/insurance/extract` | `patientId`, `documentId`, `idempotencyKey` | 201 for a new pending-review draft, 200 for replay of the same draft |
+| `GET /api/insurance` | `page`, `pageSize`, optional `patientId` and `status` | 200 with draft summaries and pagination |
+| `GET /api/insurance/:id` | Insurance record UUID | 200 with workflow status, draft, evidence, warnings and safe source metadata |
+| `GET /api/insurance/:id/source` | Insurance record UUID | 200 with bounded normalized text by one-based page number |
+
+A staff session needs insurance access for all four routes. The same request key is bound to the
+caller, patient, verified document version, checksum and provider configuration. Reusing it for
+other input, after a failed attempt, or while the original is running returns 409. Invalid PDFs
+use 413, 415 or 422. Provider failures and deadlines use 502 or 504. Foundation insurance records
+can have a null structured draft. All M3 results require human review.
 
 ### Any other `/api/*`
 404 envelope.

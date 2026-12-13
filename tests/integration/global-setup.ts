@@ -8,6 +8,7 @@ import { startTestServer } from '../../scripts/lib/local-test-server'
 declare module 'vitest' {
   export interface ProvidedContext {
     apiBaseUrl: string
+    insuranceTransientUrl: string
     failureApiUrls: { timeout: string, malformed: string, failure: string }
   }
 }
@@ -20,8 +21,10 @@ export default async function setup(project: TestProject) {
   const servers: Awaited<ReturnType<typeof startTestServer>>[] = []
   try {
     for (const scenario of [undefined, 'timeout', 'malformed', 'failure'] as const) {
-      servers.push(await startTestServer(local, writer, { scenario }))
+      servers.push(await startTestServer(local, writer, { scenario, insuranceScenario: scenario }))
     }
+    servers.push(await startTestServer(local, writer, { insuranceScenario: 'transient' }))
+    project.provide('insuranceTransientUrl', servers[4]!.url)
     project.provide('apiBaseUrl', servers[0]!.url)
     project.provide('failureApiUrls', { timeout: servers[1]!.url, malformed: servers[2]!.url, failure: servers[3]!.url })
   }

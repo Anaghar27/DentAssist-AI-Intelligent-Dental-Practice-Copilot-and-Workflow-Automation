@@ -1,6 +1,6 @@
 # Architecture
 
-DentAssist AI is a **modular monolith**: one Nuxt 3 application holds the Vue UI and the Nitro
+DentAssist AI is a **modular monolith**: one Nuxt 4 application holds the Vue UI and the Nitro
 server API. Supabase provides authentication and PostgreSQL. Foundation and clinical documentation
 share the same deployable. Future feature modules follow the same architecture.
 
@@ -8,7 +8,7 @@ share the same deployable. Future feature modules follow the same architecture.
 Browser (Vue 3 SPA after SSR hydration)
   │  cookie session (@supabase/ssr format, set by @nuxtjs/supabase)
   ▼
-Nuxt 3 / Nitro server  ── server/api/*  (defineApiHandler, requireStaff, Zod)
+Nuxt 4 / Nitro server  ── server/api/*  (defineApiHandler, requireStaff, Zod)
   │  user-scoped Supabase client (caller's JWT, publishable key)
   ▼
 Supabase local stack: GoTrue (Auth) ─ PostgREST ─ PostgreSQL 17 (+ pgvector, RLS)

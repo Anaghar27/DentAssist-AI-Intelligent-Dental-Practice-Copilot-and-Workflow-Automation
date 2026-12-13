@@ -110,3 +110,13 @@ Processing claims older than five minutes are marked failed on replay by the ori
 caller. A failed or mismatched key cannot be reused. Start a new generation with a new key.
 If the database was unavailable during failure persistence, a later same-key replay is the
 recovery path. M2 has no background reaper or revision operation.
+
+## Insurance write boundary
+
+Migration `20261212000400_insurance_documents.sql` extends the managed document constraint for
+`insurance_pdf`, adds a nullable `ai_runs.schema_version` and freezes M3 draft rows. Existing
+insurance RLS and the clinical writer operation retain their grants. The restricted writer login
+can execute `private.insurance_write`. That function repeats active role, synthetic patient,
+category, source ownership and version checks. It serializes claims, completes the result and AI
+run atomically, and records failures without a finalized draft. Only same-key replay by the
+original active caller marks a processing claim abandoned after five minutes.

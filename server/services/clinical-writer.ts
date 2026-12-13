@@ -6,7 +6,7 @@ let pool: Pool | undefined
 
 type Operation = 'reserve' | 'storage' | 'verify' | 'reject' | 'claim' | 'start_run' | 'succeed' | 'fail'
 
-export function clinicalWriter(event: H3Event, actor: string) {
+export function clinicalWriter(event: H3Event, actor: string, category: 'clinical' | 'insurance' = 'clinical') {
   const url = useRuntimeConfig(event).clinicalWriterUrl
   if (!url) throw new ApiError('UNAVAILABLE')
   if (!pool) {
@@ -30,7 +30,9 @@ export function clinicalWriter(event: H3Event, actor: string) {
   return async function write<T>(operation: Operation, payload: Record<string, unknown>): Promise<T> {
     try {
       const result = await pool!.query<{ result: T }>(
-        'select private.clinical_write($1::uuid, $2::text, $3::jsonb) as result',
+        category === 'clinical'
+          ? 'select private.clinical_write($1::uuid, $2::text, $3::jsonb) as result'
+          : 'select private.insurance_write($1::uuid, $2::text, $3::jsonb) as result',
         [actor, operation, JSON.stringify(payload)],
       )
       return result.rows[0]!.result
@@ -40,7 +42,7 @@ export function clinicalWriter(event: H3Event, actor: string) {
       if (code === '42501') throw forbidden()
       if (code === 'P0002') throw notFound()
       if (code === '55000') throw new ApiError('CONFLICT')
-      throw new ApiError('UNAVAILABLE', 'Clinical persistence is unavailable.')
+      throw new ApiError('UNAVAILABLE', 'Draft persistence is unavailable.')
     }
   }
 }

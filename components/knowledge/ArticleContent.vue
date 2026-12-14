@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import type { ArticleContent } from '#shared/schemas/knowledge'
 
-defineProps<{ content: ArticleContent }>()
+withDefaults(defineProps<{ content: ArticleContent, showSummary?: boolean }>(), { showSummary: true })
 </script>
 
 <template>
   <div class="space-y-5 break-words">
-    <p class="text-lg">
+    <p
+      v-if="showSummary"
+      class="text-lg"
+    >
       {{ content.summary }}
     </p>
     <section

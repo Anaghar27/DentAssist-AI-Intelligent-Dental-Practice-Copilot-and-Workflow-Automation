@@ -111,8 +111,8 @@ async function enter() {
 </script>
 
 <template>
-  <section class="mx-auto max-w-lg space-y-4 p-6">
-    <h1 class="text-2xl font-bold">
+  <section class="mx-auto max-w-lg space-y-6 px-4 py-12 md:py-16">
+    <h1 class="border-b-2 border-teal-800 pb-4 font-editorial text-4xl font-normal">
       Try DentAssist AI
     </h1>
     <p v-if="!settings.demoEnabled">
@@ -120,17 +120,17 @@ async function enter() {
     </p>
     <form
       v-else
-      class="space-y-4 rounded-md border bg-white p-4"
+      class="space-y-5 rounded-sm border border-slate-200 bg-white p-5 sm:p-6"
       @submit.prevent="enter"
     >
-      <p class="text-sm">
+      <p class="text-sm leading-relaxed text-slate-600">
         Explore a staff role in a private 30-minute workspace with fictional patient records.
       </p>
-      <label class="grid gap-1 font-medium">
+      <label class="grid gap-2 text-sm font-semibold">
         Staff role
         <select
           v-model="role"
-          class="rounded border p-2"
+          class="rounded-sm border border-slate-300 bg-white px-3 py-2.5"
         >
           <option
             v-for="persona in STAFF_ROLES"
@@ -139,7 +139,7 @@ async function enter() {
           >{{ ROLE_LABELS[persona] }}</option>
         </select>
       </label>
-      <p class="text-sm text-slate-600">
+      <p class="text-sm leading-relaxed text-slate-600">
         Choose Dentist to generate and approve a clinical draft. Choose Practice Administrator to extract and approve
         insurance benefits and view your audit history. Sign out to explore a different role in a fresh workspace.
       </p>
@@ -168,7 +168,7 @@ async function enter() {
       </p>
       <button
         type="submit"
-        class="rounded bg-teal-700 px-3 py-2 font-semibold text-white disabled:opacity-50"
+        class="rounded-sm bg-teal-800 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-50"
         :disabled="!token || busy"
       >
         {{ busy ? 'Opening demo…' : 'Open demo' }}

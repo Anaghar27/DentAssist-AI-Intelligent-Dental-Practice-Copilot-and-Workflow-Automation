@@ -5,12 +5,12 @@ withDefaults(defineProps<{ to?: string }>(), { to: '/' })
 <template>
   <NuxtLink
     :to="to"
-    class="inline-flex items-center gap-2 font-semibold text-slate-900"
+    class="app-brand inline-flex items-center gap-2 whitespace-nowrap font-semibold text-slate-900"
   >
     <span
-      class="grid h-8 w-8 place-items-center rounded-lg bg-teal-700 text-sm font-bold text-white"
+      class="app-brand-mark grid size-8 shrink-0 place-items-center rounded-sm bg-teal-800 text-xs font-semibold tracking-wide text-white"
       aria-hidden="true"
     >DA</span>
-    <span>DentAssist <span class="text-teal-700">AI</span></span>
+    <span>DentAssist <span class="app-brand-accent text-teal-700">AI</span></span>
   </NuxtLink>
 </template>

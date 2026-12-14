@@ -36,7 +36,7 @@ watch(() => route.fullPath, () => {
 </script>
 
 <template>
-  <div class="min-h-screen md:flex">
+  <div class="staff-workspace min-h-screen md:flex">
     <!-- Mobile top bar -->
     <header class="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
       <CommonAppBrand to="/dashboard" />
@@ -90,34 +90,34 @@ watch(() => route.fullPath, () => {
     <!-- Sidebar -->
     <aside
       id="staff-sidebar"
-      class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform md:sticky md:top-0 md:h-dvh md:shrink-0 md:self-start md:translate-x-0"
+      class="staff-sidebar fixed inset-y-0 left-0 z-40 flex w-60 flex-col bg-teal-950 text-white transition-transform motion-reduce:transition-none md:sticky md:top-0 md:h-dvh md:shrink-0 md:self-start md:translate-x-0"
       :class="mobileOpen ? 'translate-x-0' : '-translate-x-full'"
     >
-      <div class="hidden px-4 py-4 md:block">
+      <div class="hidden border-b border-white/20 px-5 py-6 md:block">
         <CommonAppBrand to="/dashboard" />
       </div>
-      <div class="flex-1 overflow-y-auto px-3 py-4 md:py-0">
+      <div class="flex-1 overflow-y-auto px-3 py-4">
         <DashboardSidebarNav
           :items="navItems"
           @navigate="mobileOpen = false"
         />
       </div>
-      <div class="border-t border-slate-200 p-4">
+      <div class="border-t border-white/20 p-4">
         <div
           v-if="profile"
           class="mb-3"
           data-testid="current-user"
         >
-          <p class="truncate text-sm font-semibold text-slate-900">
+          <p class="truncate text-sm font-semibold text-white">
             {{ profile.fullName }}
           </p>
-          <p class="text-xs text-slate-500">
+          <p class="text-xs text-teal-200">
             {{ roleLabel }}
           </p>
         </div>
         <button
           type="button"
-          class="hidden w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 md:block"
+          class="hidden w-full rounded-sm border border-white/[0.35] px-3 py-2 text-sm font-medium text-white hover:bg-white/10 disabled:opacity-50 md:block"
           :disabled="signingOut"
           @click="signOut"
         >
@@ -127,7 +127,7 @@ watch(() => route.fullPath, () => {
     </aside>
 
     <div class="flex min-w-0 flex-1 flex-col">
-      <div class="px-4 pt-4 md:px-8 md:pt-6">
+      <div class="mx-auto w-full max-w-screen-2xl px-4 pt-4 md:px-8 md:pt-6">
         <CommonSyntheticDataNotice compact />
         <p
           v-if="signOutError"
@@ -137,7 +137,7 @@ watch(() => route.fullPath, () => {
           Sign out failed. Please try again.
         </p>
       </div>
-      <main class="flex-1 px-4 py-6 md:px-8">
+      <main class="mx-auto w-full max-w-screen-2xl flex-1 px-4 py-7 md:px-8 lg:py-9">
         <slot />
       </main>
     </div>

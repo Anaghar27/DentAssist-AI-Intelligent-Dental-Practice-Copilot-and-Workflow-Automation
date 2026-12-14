@@ -13,30 +13,34 @@ useSeoMeta({ title: article.content.title + ' | DentAssist AI', description: art
 </script>
 
 <template>
-  <article class="mx-auto max-w-3xl space-y-6 px-4 py-10">
+  <article class="mx-auto max-w-3xl space-y-8 px-4 pb-16 pt-9 sm:pt-12">
     <NuxtLink
       to="/education"
-      class="text-teal-800 underline"
-    >Education library</NuxtLink>
-    <header class="space-y-2">
-      <h1 class="break-words text-3xl font-bold">
+      class="education-link text-sm underline underline-offset-4"
+    >← Education library</NuxtLink>
+    <header class="education-intro space-y-4 pb-7">
+      <h1 class="education-heading break-words text-4xl leading-tight sm:text-5xl">
         {{ article.content.title }}
       </h1>
-      <p class="text-sm text-slate-600">
+      <p class="text-sm">
         Last reviewed {{ article.reviewedAt.slice(0, 10) }}
       </p>
     </header>
-    <KnowledgeArticleContent :content="article.content" />
+    <KnowledgeArticleContent
+      :content="article.content"
+      :show-summary="article.content.sections[0]?.paragraphs[0] !== article.content.summary"
+      class="education-prose leading-relaxed"
+    />
     <section
-      class="space-y-3"
+      class="education-sources space-y-3"
       aria-label="Article sources"
     >
-      <h2 class="text-xl font-semibold">
+      <h2 class="education-heading text-2xl">
         Sources
       </h2>
       <KnowledgeCitations :citations="article.citations" />
     </section>
-    <p class="rounded-md border bg-slate-50 p-4">
+    <p class="education-note py-4 text-sm leading-relaxed">
       This article is for general education. Speak with a dental professional about your care.
     </p>
   </article>

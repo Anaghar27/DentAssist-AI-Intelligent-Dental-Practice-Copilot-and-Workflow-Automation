@@ -7,7 +7,116 @@
     @apply bg-slate-50 text-slate-900 antialiased;
   }
 
-  :focus-visible {
-    @apply outline-none ring-2 ring-teal-600 ring-offset-2;
+  h1 {
+    @apply font-editorial font-normal tracking-tight;
   }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-clay ring-offset-2 ring-offset-slate-50;
+  }
+}
+
+.public-header nav a:hover,
+.public-header nav a[aria-current='page'] {
+  background: transparent;
+  text-decoration: underline;
+  text-decoration-color: theme('colors.clay');
+  text-underline-offset: 0.3em;
+}
+
+.staff-sidebar .app-brand {
+  @apply text-white;
+}
+
+.staff-sidebar .app-brand-mark {
+  @apply bg-white text-teal-950;
+}
+
+.staff-sidebar .app-brand-accent {
+  @apply text-teal-200;
+}
+
+.staff-sidebar :focus-visible {
+  --tw-ring-color: theme('colors.teal.300');
+  --tw-ring-offset-color: theme('colors.teal.950');
+}
+
+.staff-workspace main h1 {
+  @apply text-3xl font-normal leading-tight md:text-4xl;
+}
+
+.staff-workspace main :is(input, select, textarea):focus-visible {
+  @apply ring-offset-white;
+}
+
+@media (max-width: 39.99rem) {
+  .public-header > div {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+  }
+
+  .public-header nav {
+    justify-content: flex-start;
+  }
+}
+
+.education-heading {
+  @apply font-editorial font-normal;
+  letter-spacing: -0.035em;
+}
+
+.education-intro {
+  @apply border-b-2 border-teal-800;
+}
+
+.education-intro p,
+.education-article-row p,
+.education-note {
+  @apply text-slate-600;
+}
+
+.education-filters,
+.education-article-row,
+.education-note {
+  @apply border-b border-slate-200;
+}
+
+.education-field {
+  @apply rounded-sm border border-slate-300 bg-white text-slate-900;
+  min-height: 2.875rem;
+}
+
+.education-button {
+  @apply rounded-sm bg-teal-800 text-white;
+  min-height: 2.875rem;
+}
+
+.education-button:hover {
+  @apply bg-teal-900;
+}
+
+.education-link,
+.education-sources a,
+.education-sources summary {
+  @apply text-teal-800;
+}
+
+.education-link:hover {
+  @apply text-clay;
+}
+
+.education-arrow {
+  @apply text-clay;
+}
+
+.education-prose h2 {
+  @apply font-editorial text-2xl font-normal;
+}
+
+.education-sources details {
+  @apply rounded-sm border-slate-200 bg-white;
+}
+
+.education-sources blockquote {
+  @apply border-clay;
 }

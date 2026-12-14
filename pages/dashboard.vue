@@ -39,18 +39,18 @@ onBeforeUnmount(() => {
 
 <template>
   <div>
-    <h1 class="text-2xl font-bold text-slate-900">
-      Welcome, {{ firstName }}
-    </h1>
-    <p
-      v-if="profile"
-      class="mt-1 text-sm text-slate-600"
-    >
-      Signed in as {{ ROLE_LABELS[profile.role] }}.
-    </p>
+    <header class="border-b-2 border-teal-800 pb-5">
+      <h1>Welcome, {{ firstName }}</h1>
+      <p
+        v-if="profile"
+        class="mt-2 text-sm text-slate-600"
+      >
+        Signed in as {{ ROLE_LABELS[profile.role] }}.
+      </p>
+    </header>
 
     <section
-      class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      class="mt-6 grid gap-px border border-slate-200 bg-slate-200 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
       aria-label="Practice metrics"
     >
       <DashboardStatCard
@@ -60,6 +60,7 @@ onBeforeUnmount(() => {
         :value="metrics?.[card.key]"
         :loading="status === 'pending'"
         :description="card.description"
+        class="bg-white"
       />
     </section>
 
@@ -83,7 +84,7 @@ onBeforeUnmount(() => {
       class="mt-8 space-y-3"
       aria-label="Recent activity"
     >
-      <h2 class="font-semibold text-slate-900">
+      <h2 class="font-editorial text-2xl text-slate-900">
         Recent workflow activity
       </h2>
       <ReviewsWorkflowItems
@@ -100,10 +101,10 @@ onBeforeUnmount(() => {
 
     <section
       v-if="profile"
-      class="mt-8 space-y-3 rounded-lg border border-slate-200 bg-white p-5"
+      class="mt-8 space-y-3 border-y border-slate-200 py-5"
       aria-label="Quick links"
     >
-      <h2 class="font-semibold text-slate-900">
+      <h2 class="font-editorial text-2xl text-slate-900">
         Quick links
       </h2>
       <div class="flex flex-wrap gap-4 text-sm font-semibold text-teal-800">

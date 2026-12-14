@@ -87,10 +87,10 @@ async function onSubmit(event: SubmitEvent) {
 
 <template>
   <div class="mx-auto flex max-w-md flex-col px-4 py-12 md:py-20">
-    <h1 class="text-2xl font-bold text-slate-900">
+    <h1 class="border-b-2 border-teal-800 pb-4 font-editorial text-4xl font-normal text-slate-900">
       Staff sign in
     </h1>
-    <p class="mt-2 text-sm text-slate-600">
+    <p class="mt-4 text-sm leading-relaxed text-slate-600">
       Accounts are created by the practice administrator. There is no public registration.
     </p>
 
@@ -99,7 +99,7 @@ async function onSubmit(event: SubmitEvent) {
     </div>
 
     <form
-      class="mt-6 space-y-4 rounded-lg border border-slate-200 bg-white p-6"
+      class="mt-6 space-y-5 rounded-sm border border-slate-200 bg-white p-5 sm:p-6"
       novalidate
       data-testid="login-form"
       @submit.prevent="onSubmit"
@@ -132,7 +132,7 @@ async function onSubmit(event: SubmitEvent) {
           name="email"
           autocomplete="username"
           required
-          class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-teal-600"
+          class="mt-2 block w-full rounded-sm border border-slate-300 px-3 py-2.5 text-sm focus:border-teal-600"
         >
       </div>
       <div>
@@ -147,12 +147,12 @@ async function onSubmit(event: SubmitEvent) {
           name="password"
           autocomplete="current-password"
           required
-          class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-teal-600"
+          class="mt-2 block w-full rounded-sm border border-slate-300 px-3 py-2.5 text-sm focus:border-teal-600"
         >
       </div>
       <button
         type="submit"
-        class="w-full rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+        class="w-full rounded-sm bg-teal-800 px-4 py-3 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-60"
         :disabled="!hydrated || submitting"
       >
         {{ submitting ? 'Signing in…' : 'Sign in' }}

@@ -3,14 +3,17 @@ defineProps<{ label: string, value: number | undefined, loading: boolean, descri
 </script>
 
 <template>
-  <dl class="rounded-lg border border-slate-200 bg-white p-4">
-    <dt class="text-sm font-medium text-slate-600">
+  <dl class="flex flex-col px-4 py-5">
+    <dt class="text-sm font-semibold text-slate-700">
       {{ label }}
     </dt>
-    <dd class="mt-2 text-lg font-semibold tabular-nums text-slate-900">
+    <dd
+      class="mt-2 tabular-nums text-teal-900"
+      :class="value === undefined ? 'text-sm font-medium' : 'font-editorial text-4xl leading-none'"
+    >
       {{ value ?? (loading ? 'Loading…' : 'Not available') }}
     </dd>
-    <dd class="mt-1 text-xs text-slate-500">
+    <dd class="mt-2 text-xs leading-relaxed text-slate-600">
       {{ description }}
     </dd>
   </dl>

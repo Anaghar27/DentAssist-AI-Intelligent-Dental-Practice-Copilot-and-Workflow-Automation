@@ -20,8 +20,8 @@ function isActive(to: string) {
         <NuxtLink
           v-if="item.to"
           :to="item.to"
-          class="flex items-center rounded-md px-3 py-2 text-sm font-medium"
-          :class="isActive(item.to) ? 'bg-teal-50 text-teal-800' : 'text-slate-700 hover:bg-slate-100'"
+          class="flex items-center rounded-sm border-l-2 px-3 py-2 text-sm font-medium"
+          :class="isActive(item.to) ? 'border-clay bg-white/[0.15] text-white' : 'border-transparent text-teal-100 hover:bg-white/10'"
           :aria-current="isActive(item.to) ? 'page' : undefined"
           @click="emit('navigate')"
         >
@@ -29,11 +29,11 @@ function isActive(to: string) {
         </NuxtLink>
         <span
           v-else
-          class="flex cursor-not-allowed items-center justify-between rounded-md px-3 py-2 text-sm text-slate-400"
+          class="flex cursor-not-allowed items-center justify-between rounded-sm px-3 py-2 text-sm text-teal-300"
           aria-disabled="true"
         >
           {{ item.label }}
-          <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+          <span class="rounded-sm bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-teal-100">
             {{ item.milestone }}
           </span>
         </span>

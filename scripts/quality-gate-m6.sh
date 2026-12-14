@@ -16,7 +16,9 @@ mkdir -p "$work/source" "$work/local/supabase" "$work/bin" "$work/logs" "$work/s
 printf 'Evidence directory %s\nDisposable project %s\n' "$work" "$project"
 git rev-parse HEAD > "$work/logs/baseline.txt"
 git status --short >> "$work/logs/baseline.txt"
-git ls-files --cached --others --exclude-standard -z | tar -cf "$work/source.tar" --null -T -
+git ls-files --cached --others --exclude-standard -z |
+  node -e 'const fs=require("node:fs"); for(const file of fs.readFileSync(0,"utf8").split("\0")) if(file && fs.existsSync(file)) process.stdout.write(file + "\0");' |
+  tar -cf "$work/source.tar" --null -T -
 tar -xf "$work/source.tar" -C "$work/source"
 git -C "$work/source" init --quiet
 cp -R supabase/migrations supabase/tests "$work/local/supabase/"
@@ -38,11 +40,32 @@ chmod 700 "$work/bin/supabase"
 export DENTASSIST_M6_CONFIG_ROOT="$work/local" DENTASSIST_M6_REAL_SUPABASE="$cli"
 export DENTASSIST_M6_PROJECT="$project" DENTASSIST_M6_DB_PORT="$db_port"
 export PATH="$work/bin:$PATH" DO_NOT_TRACK=1
-export DENTASSIST_TEST_DEMO=1 DENTASSIST_TEST_CSP=1 DENTASSIST_SCREENSHOT_DIR="$work/screenshots"
+export DENTASSIST_BROWSER_BASE_PORT="$((base + 80))"
+export DENTASSIST_TEST_DEMO=1 DENTASSIST_SCREENSHOT_DIR="$work/screenshots"
 export NUXT_KNOWLEDGE_PROVIDER_MODE=mock NUXT_AI_PROVIDER_MODE=mock NUXT_INSURANCE_PROVIDER_MODE=mock NUXT_STORAGE_PROVIDER_MODE=mock
 export NUXT_INFERENCE_DISABLED=true
-unset NUXT_OPENAI_API_KEY OPENAI_API_KEY SUPABASE_SERVICE_ROLE_KEY SUPABASE_SECRET_KEY NUXT_SUPABASE_SECRET_KEY SUPABASE_SERVICE_KEY
-trap 'supabase stop --project-id "$project" --no-backup > "$work/logs/cleanup.log" 2>&1' EXIT
+export NUXT_DEMO_LIVE_INFERENCE=false
+unset NUXT_DEMO_OPENAI_API_KEY NUXT_OPENAI_API_KEY OPENAI_API_KEY SUPABASE_SERVICE_ROLE_KEY SUPABASE_SECRET_KEY NUXT_SUPABASE_SECRET_KEY SUPABASE_SERVICE_KEY
+cleanup() {
+  local gate_status=$?
+  local stop_status=0
+  supabase stop --project-id "$project" --no-backup > "$work/logs/cleanup.log" 2>&1 || stop_status=$?
+  if [[ -n "${DENTASSIST_GATE_SUMMARY:-}" ]]; then
+    {
+      git -C "$root" rev-parse HEAD
+      node --version
+      supabase --version
+      [[ ! -f "$work/logs/status.txt" ]] || cat "$work/logs/status.txt"
+      printf 'gate-exit %d\ncleanup-exit %d\n' "$gate_status" "$stop_status"
+      for name in unit pgtap integration browser; do
+        [[ ! -f "$work/logs/$name.log" ]] || awk '/^      Tests .*passed|^Files=[0-9]+, Tests=[0-9]+|^  [0-9]+ passed/' "$work/logs/$name.log"
+      done
+    } > "$DENTASSIST_GATE_SUMMARY"
+  fi
+  (( gate_status != 0 )) && exit "$gate_status"
+  exit "$stop_status"
+}
+trap cleanup EXIT
 run() {
   local name=$1 code=0
   shift
@@ -55,6 +78,9 @@ run diff git diff --check
 run history node scripts/check-m6-history.mjs || history_failed=1
 cd "$work/source"
 run dependencies npm ci
+if [[ "${DENTASSIST_CI_CHROMIUM:-}" == 1 ]]; then
+  run chromium ./node_modules/.bin/playwright install --with-deps chromium
+fi
 # CLI status can contain local keys. Keep all setup output private.
 run start supabase start
 selected() {
@@ -108,5 +134,6 @@ run vendor node scripts/verify-node-pre-gyp-backport.mjs "$work/logs/mapbox-node
 run dependency-tree npm ls @mapbox/node-pre-gyp tar minimatch --all || failed=1
 run vercel-build env NITRO_PRESET=vercel npm run build || failed=1
 run artifacts node --import tsx scripts/check-m6-artifacts.ts || failed=1
+run packaged-fixtures node --import tsx scripts/verify-release.ts assets || failed=1
 printf 'Local gate exit %s. Independent owner scoring is a separate acceptance requirement.\n' "$failed"
 exit "$failed"

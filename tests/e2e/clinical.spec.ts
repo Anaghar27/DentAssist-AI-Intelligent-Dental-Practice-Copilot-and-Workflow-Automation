@@ -98,7 +98,7 @@ test('clinical · sample picker, paste workflow, evidence and filtering', async 
   await expect(page.getByTestId('verified-source')).toContainText('Cold sensitivity')
   await expect(page.getByText('Assessment not stated', { exact: true }).first()).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Source evidence' })).toBeVisible()
-  await expect(page.getByText(/Demo-generated/)).toBeVisible()
+  await expect(page.getByText(/Simulated AI output/)).toBeVisible()
   await page.getByRole('link', { name: 'Clinical notes', exact: true }).click()
   await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('pending_review')
   await expect(page.getByText('SOAP draft', { exact: false }).first()).toBeVisible()
@@ -114,6 +114,18 @@ test('clinical · TXT upload on mobile and source comparison', async ({ page }) 
   await expect(page.getByTestId('verified-source')).toContainText('Irritated gums')
   await expect(page.getByRole('heading', { name: 'SOAP draft' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
+test('clinical · the portfolio consultation is available for Maya Bennett', async ({ page }) => {
+  await openClinicalForm(page)
+  await page.getByRole('combobox', { name: 'Patient', exact: true }).selectOption({ label: 'DEMO-P001 · Maya Bennett' })
+  await page.getByRole('combobox', { name: 'Fictional sample', exact: true }).selectOption('Maya Bennett (DEMO-P001)')
+  await expect(page.getByLabel('Transcript', { exact: true })).toHaveValue(/Patient: Maya Bennett/)
+  await page.getByRole('button', { name: 'Generate draft' }).click()
+  await expect(page).toHaveURL(urlPattern)
+  await expect(page.getByTestId('verified-source')).toContainText('No radiographs were taken today.')
+  await expect(page.getByText('Assessment not stated', { exact: true }).first()).toBeVisible()
+  await expect(page.getByTestId('pending-review')).toContainText('Pending review')
 })
 
 test('clinical · admin staff cannot open the clinical page or API', async ({ page }) => {

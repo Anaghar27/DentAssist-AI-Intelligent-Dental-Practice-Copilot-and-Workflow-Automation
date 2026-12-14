@@ -12,7 +12,7 @@ export default defineApiHandler(async (event) => {
   if (staff.profile.demo) {
     const { topic } = fixedKnowledgeQuery.parse(body)
     const answer = await demoQuestion(event, staff, topic, true)
-    return { simulation: true, content: makeArticle(topic, answer), citations: answer.claims.flatMap(claim => claim.citations) }
+    return { simulation: answer.provider === 'mock', provider: answer.provider, content: makeArticle(topic, answer), citations: answer.claims.flatMap(claim => claim.citations) }
   }
   const { topic, idempotencyKey } = educationRequest.parse(body)
   const existing = await staff.client.rpc('education_request_replay', { request_key: idempotencyKey, topic })

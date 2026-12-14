@@ -1,7 +1,7 @@
 # DentAssist AI
 
 A portfolio demonstration of a dental-practice workflow copilot for a fictional practice.
-**Use synthetic data only.** Use fictional patient codes in the `DEMO-P###` format.
+**Synthetic data only.** All patients, clinical scenarios, and insurance records are fictional. The public demo uses supplied files in an isolated workspace. Do not enter real patient information. Fictional patient codes use the `DEMO-P###` format.
 
 ## Milestones 1–5
 
@@ -24,7 +24,7 @@ Milestone 4 passed all 11 acceptance checks. Owner acceptance remains pending in
 | Database | PostgreSQL 17 (local Supabase), Row Level Security, pgvector 0.8 |
 | Validation | Zod 4 |
 | Document processing | Private versioned S3 or mock, unpdf for searchable PDFs |
-| Extraction | OpenAI via LangChain.js for clinical and insurance drafts, with one shared server key and deterministic mocks |
+| Extraction | OpenAI via LangChain.js for clinical and insurance drafts, with isolated runtime credentials and deterministic mocks |
 | Quality | ESLint 10 (`@nuxt/eslint`), vue-tsc, Vitest 5, pgTAP, Playwright |
 
 ## Prerequisites
@@ -65,10 +65,13 @@ Open [the local app](http://127.0.0.1:3000) and sign in as a dentist, assistant,
 administrator. In **Clinical documentation → New clinical draft**, choose a fictional patient and
 sample, paste a synthetic transcript, or upload a UTF-8 TXT file. The saved draft shows the verified
 source, SOAP fields, evidence, and warnings. The new draft starts in Pending review.
+For the portfolio case, select **DEMO-P001 · Maya Bennett** and **Maya Bennett (DEMO-P001)**
+in the sample picker.
 Sign in as administrative staff or practice administrator to open
-[Insurance processing](http://127.0.0.1:3000/insurance). Choose **New insurance draft**, select a
-fictional patient, and upload `data/synthetic-insurance/cedar.pdf`. Extract the draft and compare the
-network tiers to the source. For page jumps, try `multipage.pdf` and choose a page 2 evidence item.
+[Insurance processing](http://127.0.0.1:3000/insurance). Choose **New insurance draft**, select
+the same patient, and upload the [Cedar Harbor benefit summary](data/demo/cedar-harbor-benefits.pdf).
+Extract the draft and compare the network tiers to the source. For page jumps, try the
+`multipage.pdf` benchmark in `data/synthetic-insurance` and choose a page 2 evidence item.
 Reopen the draft from the insurance list. Use a searchable PDF of up to 5 MiB, 15 pages
 and 50,000 normalized characters.
 
@@ -114,6 +117,21 @@ been set up. Both AI workflows default to mock. For approved live use, set `NUXT
 clinical drafts and `NUXT_INSURANCE_PROVIDER_MODE=openai` for insurance. Both read the existing
 `NUXT_OPENAI_API_KEY`. Insurance uses `NUXT_OPENAI_CLINICAL_MODEL` unless you set
 `NUXT_OPENAI_INSURANCE_MODEL`. See the [Milestone 3 handoff](docs/milestones/03.md) before a live test.
+
+## Interview startup
+
+Start Docker and run `npm run db:start` if the existing local Supabase stack is stopped. Use one command for the mode you want.
+
+| Command | What opens |
+| --- | --- |
+| `npm run dev:mock` | Staff app at `http://127.0.0.1:3000` with mock storage and inference. |
+| `npm run dev:live` | Staff app at the same address with real S3, real OpenAI for clinical and insurance drafts, and live LangChain retrieval. Reuses your existing private settings. Click Generate only within an approved budget. |
+| `npm run dev:public` | Public mock preview at `http://127.0.0.1:3090/demo`. Starts a separate disposable database and uses a Cloudflare test widget. Stop with Ctrl+C to remove the preview stack. |
+| `npm run interview:check` | Checks local migrations, the restricted writer, the twenty-patient catalog, four active synthetic staff accounts, provider configuration and the live corpus. Makes no provider calls. |
+
+Stop the running app before switching staff modes. Both staff commands preserve the existing `.env` and local database. The mock and live retrieval lanes use different vector spaces, so both can coexist. For an existing local stack, apply pending forward migrations with `supabase migration up` before launching. The current interview database has the approved patient catalog and mock corpus. The health check will flag missing live embeddings until the local staff corpus is prepared.
+
+The one-time local live corpus command requires approval for **one** embedding batch of up to **2,558 input tokens**. After that approval, run `npm run knowledge:ingest -- --apply --live --max-batches 1 --max-input-tokens 2558` and then `npm run interview:check`. To demonstrate immediately without charges, use `npm run dev:mock`.
 
 ## Scripts
 
@@ -167,3 +185,12 @@ local Auth sign-in rate limit. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an in
 - [Milestone 5 verification and owner review](docs/milestones/05.md)
 - [Milestone tracker](docs/milestones/README.md)
 - [Deployment readiness](docs/deployment/readiness.md)
+
+
+## Recruiter demonstration
+
+Select **Start Demo** for a private 30-minute workspace. Use **Dentist** to generate, correct and approve a SOAP draft from Maya Bennett's consultation. Use a fresh **Practice Administrator** workspace to extract evidence-backed benefits from the Cedar Harbor PPO PDF, approve the insurance draft and view your audit history. The dashboard reflects saved workflow state. Explore fixed dental knowledge questions and patient education drafts, and browse the published portfolio examples.
+
+All patients, transcripts and insurance documents are fictional. The website uses real OpenAI when live mode is available and labels simulated output. Public storage uses packaged fixtures. The full local application uses real Amazon S3 and supports twenty synthetic patients, staff role permissions and the complete editorial workflow. Keep real patient information and medical decisions out of this portfolio demonstration.
+
+The public URL is pending the protected candidate and owner promotion approval. See the [fixture walkthrough](docs/milestones/07-public-fixtures.md), [single-website release ledger](docs/deployment/single-website-ledger.md) and [local staff setup](#local-setup-fresh-checkout).

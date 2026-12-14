@@ -101,7 +101,14 @@ function requireSameOriginMutation(event: H3Event) {
   if (origin !== undefined) {
     const configured = useRuntimeConfig(event).trustedWebOrigin
     const expected = configured || getRequestURL(event).origin
-    if (origin !== expected) throw forbidden()
+    const deploymentHost = process.env.VERCEL === '1' && process.env.VERCEL_ENV === 'production'
+      ? process.env.VERCEL_URL
+      : undefined
+    const deploymentOrigin = deploymentHost && /^[a-z0-9-]+\.vercel\.app$/.test(deploymentHost)
+      && getRequestHeader(event, 'host') === deploymentHost
+      ? 'https://' + deploymentHost
+      : undefined
+    if (origin !== expected && origin !== deploymentOrigin) throw forbidden()
   }
 }
 

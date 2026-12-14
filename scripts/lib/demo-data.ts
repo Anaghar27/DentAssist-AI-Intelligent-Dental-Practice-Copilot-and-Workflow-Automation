@@ -24,23 +24,7 @@ export const DEMO_STAFF: readonly DemoStaff[] = [
   { key: 'no_profile', email: `no.profile@${DEMO_EMAIL_DOMAIN}`, fullName: 'No Profile (fixture)', role: 'assistant', isActive: false, hasProfile: false },
 ]
 
-const FIRST_NAMES = ['Ari', 'Bea', 'Cal', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kai', 'Lux', 'Max', 'Nia', 'Oz', 'Pip', 'Quin', 'Rae', 'Sol', 'Tam']
-const AGE_GROUPS = ['adult', 'senior', 'teen', 'adult', 'child'] as const
-
-export interface DemoPatient {
-  patientCode: string
-  displayName: string
-  ageGroup: (typeof AGE_GROUPS)[number] | null
-}
-
-export const DEMO_PATIENTS: readonly DemoPatient[] = FIRST_NAMES.map((first, index) => {
-  const n = index + 1
-  return {
-    patientCode: `DEMO-P${String(n).padStart(3, '0')}`,
-    displayName: `${first} Demo-${String(n).padStart(3, '0')}`,
-    ageGroup: n % 7 === 0 ? null : AGE_GROUPS[index % AGE_GROUPS.length]!,
-  }
-})
+export { DEMO_PATIENTS } from './patient-fixtures'
 
 export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
 

@@ -9,7 +9,8 @@ getDemoPassword()
 execFileSync(process.execPath, ['--import', 'tsx', 'scripts/seed-demo-data.ts'], { stdio: 'inherit' })
 const writer = await provisionLocalWriter(`dentassist_m2_e2e_${randomBytes(5).toString('hex')}`, local.databaseUrl)
 const demoEnabled = process.env.DENTASSIST_BROWSER_DEMO === '1'
-const server = await startTestServer(local, writer, { port: demoEnabled ? 41928 : 41927, demoEnabled })
+const port = Number(process.env.DENTASSIST_BROWSER_BASE_PORT ?? 41927)
+const server = await startTestServer(local, writer, { port: demoEnabled ? port + 1 : port, demoEnabled })
 process.once('SIGTERM', server.stop)
 process.once('SIGINT', server.stop)
 server.process.once('exit', (code) => {

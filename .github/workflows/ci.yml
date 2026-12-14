@@ -1,0 +1,51 @@
+name: DentAssist quality gate
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - name: Install the reviewed Supabase CLI binary
+        shell: bash
+        run: |
+          install -d "$RUNNER_TEMP/dentassist-tools"
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/dentassist-tools" @supabase/cli-linux-x64@3.6.0
+          archive="$RUNNER_TEMP/dentassist-tools/supabase-cli-linux-x64-3.6.0.tgz"
+          expected='/At/BWXOj8WdUu8jISetZDCmds1pjHOO/45sA4pprXRBjxpQ5GEZoAvIVlsyV1P2aXYaql/iQcygc9gEa0drDQ=='
+          actual="$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
+          test "$actual" = "$expected"
+          tar -xOf "$archive" package/bin/supabase > "$RUNNER_TEMP/dentassist-tools/supabase"
+          chmod 755 "$RUNNER_TEMP/dentassist-tools/supabase"
+          echo "$RUNNER_TEMP/dentassist-tools" >> "$GITHUB_PATH"
+      - name: Run the full disposable mock-only gate
+        shell: bash
+        env:
+          DENTASSIST_CI_CHROMIUM: '1'
+          DENTASSIST_GATE_SUMMARY: ${{ runner.temp }}/dentassist-quality.txt
+        run: npm run quality:m6
+      - name: Archive sanitized results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: quality-${{ github.sha }}
+          path: ${{ runner.temp }}/dentassist-quality.txt
+          retention-days: 7
+          if-no-files-found: warn

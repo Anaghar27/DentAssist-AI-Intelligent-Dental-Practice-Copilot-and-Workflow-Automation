@@ -1,0 +1,19 @@
+DentAssist AI | Fictional clinical demonstration
+Patient: Maya Bennett
+Encounter date: 2026-12-10
+Dentist: What brought you in today, Maya?
+Patient: Chief complaint: Cold sensitivity in an upper left back tooth.
+Dentist: When did you first notice it?
+Patient: Duration: Three days.
+Patient: An iced drink brings on a sharp pain, about four out of ten. It stops a few seconds after I stop drinking. Nothing has woken me up at night.
+Dentist: Has that tooth had any treatment before?
+Patient: I remember a white filling in that area, but I don't recall when it was placed.
+Dentist: Any medical conditions, regular medicines, or allergies you've been told about?
+Patient: No medical conditions that I know of, no daily medicines, and no known allergies.
+Dentist: I am using the Universal numbering system; that is the upper left first molar.
+Dentist: Objective: Tooth 14 has an existing occlusal composite restoration.
+Dentist: Objective: Tooth 14 was not tender to percussion.
+Dentist: No radiographs were taken today. The cause of the sensitivity isn't clear from today's exam.
+Dentist: Plan: Return for focused testing and imaging before deciding whether the restoration needs treatment.
+Dentist: Plan: Call the office sooner if pain starts without a trigger, lingers, or swelling develops.
+Patient: I'll arrange the follow-up before I leave.

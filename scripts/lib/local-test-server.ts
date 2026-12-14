@@ -18,7 +18,7 @@ async function freePort(): Promise<number> {
 
 export async function startTestServer(
   local: LocalSupabase, writerUrl: string,
-  options: { port?: number, scenario?: 'timeout' | 'malformed' | 'failure', insuranceScenario?: 'timeout' | 'malformed' | 'failure' | 'transient', disableLiveInference?: boolean, demoEnabled?: boolean } = {},
+  options: { port?: number, scenario?: 'timeout' | 'malformed' | 'failure', insuranceScenario?: 'timeout' | 'malformed' | 'failure' | 'transient', disableLiveInference?: boolean, demoEnabled?: boolean, demoProviderFixture?: boolean } = {},
 ) {
   const entry = '.output/server/index.mjs'
   if (!existsSync(entry)) throw new Error('Run npm run build before starting production tests.')
@@ -26,13 +26,17 @@ export async function startTestServer(
   const baseUrl = `http://127.0.0.1:${port}`
   const logPath = join(mkdtempSync(join(tmpdir(), 'dentassist-test-')), 'server.log')
   const log = openSync(logPath, 'w', 0o600)
-  const processHandle = spawn(process.execPath, [entry], {
+  const arguments_ = options.demoProviderFixture
+    ? ['--import', './tests/integration/helpers/public-openai-fetch.mjs', entry]
+    : [entry]
+  const processHandle = spawn(process.execPath, arguments_, {
     env: {
       PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: 'production', HOST: '127.0.0.1', PORT: String(port),
       NUXT_PUBLIC_SUPABASE_URL: local.apiUrl, NUXT_PUBLIC_SUPABASE_KEY: local.publishableKey,
+      NUXT_DEMO_LIVE_INFERENCE: options.demoProviderFixture ? 'true' : 'false',
+      NUXT_DEMO_OPENAI_API_KEY: options.demoProviderFixture ? 'private-test-key-sentinel' : '',
       NUXT_PUBLIC_DEMO_ENABLED: options.demoEnabled ? 'true' : 'false',
       NUXT_PUBLIC_TURNSTILE_SITE_KEY: options.demoEnabled ? 'local-demo-integration-fixture' : '',
-      NUXT_CSP_REPORT_ONLY: process.env.DENTASSIST_TEST_CSP === '1' ? 'true' : 'false',
       NUXT_CLINICAL_WRITER_URL: writerUrl, NUXT_AI_PROVIDER_MODE: options.disableLiveInference ? 'openai' : 'mock',
       NUXT_INFERENCE_DISABLED: options.disableLiveInference ? 'true' : 'false', NUXT_STORAGE_PROVIDER_MODE: 'mock',
       NUXT_INSURANCE_PROVIDER_MODE: options.disableLiveInference ? 'openai' : 'mock', NUXT_INSURANCE_MOCK_SCENARIO: options.insuranceScenario ?? '',

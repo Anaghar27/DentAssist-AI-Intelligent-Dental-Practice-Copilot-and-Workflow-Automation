@@ -60,7 +60,12 @@ async function submit() {
     <h1 class="text-2xl font-bold">
       New insurance draft
     </h1>
-    <p>Upload a searchable synthetic PDF, up to 5 MiB and 15 pages. Drafts require human review.</p>
+    <p v-if="profile?.demo">
+      Use the supplied fictional benefit summary. Drafts require human review.
+    </p>
+    <p v-else>
+      Upload a searchable synthetic PDF, up to 5 MiB and 15 pages. Drafts require human review.
+    </p>
     <DemoFixtureForm
       v-if="profile?.demo"
       category="insurance"

@@ -20,7 +20,7 @@ export interface ClinicalProvider {
 // Keep the provider JSON Schema within OpenAI's structured-output subset.
 // Runtime validation separately applies bounds and exact source grounding.
 const nullable = z.string().nullable()
-const openAiShape = z.strictObject({
+export const clinicalProviderShape = z.strictObject({
   subjective: z.strictObject({ chiefComplaint: nullable, duration: nullable }),
   objective: z.array(z.string()),
   assessment: nullable,
@@ -36,7 +36,7 @@ function tokenCount(value: unknown) {
 
 export function createOpenAIProvider(apiKey: string, model: string): ClinicalProvider {
   if (!apiKey || !model || !/^[a-z\d][a-z\d.-]{0,99}$/i.test(model)) throw new ApiError('UNAVAILABLE')
-  const schema = z.toJSONSchema(openAiShape)
+  const schema = z.toJSONSchema(clinicalProviderShape)
   delete schema.$schema
   const assistant = new ChatOpenAI({
     apiKey, model, maxRetries: 0, maxTokens: 3500,

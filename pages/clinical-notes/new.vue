@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { MAX_TRANSCRIPT_CHARACTERS } from '#shared/schemas/clinical'
 import type { ClinicalNote } from '#shared/types/clinical'
+import bennettConsultation from '../../data/demo/bennett-consultation.txt?raw'
 
 const { profile } = useStaffProfile()
 
@@ -10,6 +11,7 @@ useHead({ title: 'New clinical draft | DentAssist AI' })
 const samples = Object.entries(import.meta.glob('../../data/synthetic-transcripts/*.txt', { query: '?raw', import: 'default', eager: true }))
   .map(([path, text]) => ({ name: path.split('/').at(-1)!.replace('.txt', ''), text: String(text) }))
   .sort((a, b) => a.name.localeCompare(b.name))
+samples.unshift({ name: 'Maya Bennett (DEMO-P001)', text: bennettConsultation })
 const patientId = ref('')
 const mode = ref<'paste' | 'upload'>('paste')
 const selectedSample = ref('')

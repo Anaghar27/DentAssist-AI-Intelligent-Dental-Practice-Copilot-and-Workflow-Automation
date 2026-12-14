@@ -13,7 +13,7 @@ const message = ref('')
 const offset = ref(0)
 const drafts = demo ? undefined : await useApiGet<EducationDraftRow[]>('education-drafts', '/api/education/drafts', () => ({ offset: offset.value }))
 const rows = computed(() => drafts?.data.value?.success ? drafts.data.value.data : [])
-const preview = ref<{ content: ArticleContent, citations: Citation[] }>()
+const preview = ref<{ simulation: boolean, content: ArticleContent, citations: Citation[] }>()
 const draftKey = ref('')
 watch(topic, () => {
   draftKey.value = ''
@@ -22,9 +22,10 @@ watch(topic, () => {
 async function createDraft() {
   busy.value = true
   message.value = ''
+  preview.value = undefined
   try {
     draftKey.value ||= crypto.randomUUID()
-    const response = await $fetch<ApiResponse<{ id: string } | { simulation: true, content: ArticleContent, citations: Citation[] }>>('/api/education/drafts', {
+    const response = await $fetch<ApiResponse<{ id: string } | { simulation: boolean, content: ArticleContent, citations: Citation[] }>>('/api/education/drafts', {
       method: 'POST', body: demo ? { topic: topic.value } : { topic: topic.value, idempotencyKey: draftKey.value }, ignoreResponseError: true,
     })
     if (!response.success) message.value = response.error.message
@@ -83,7 +84,7 @@ async function createDraft() {
         :disabled="busy"
         class="rounded-md bg-teal-800 px-4 py-2 text-white disabled:opacity-60"
       >
-        {{ busy ? 'Preparing draft…' : demo ? 'Preview simulated draft' : 'Create education draft' }}
+        {{ busy ? 'Preparing draft…' : demo ? 'Generate draft preview' : 'Create education draft' }}
       </button>
     </form>
     <p
@@ -94,7 +95,7 @@ async function createDraft() {
       {{ message }}
     </p>
     <template v-if="demo">
-      <p>This simulation uses fixed public examples. It lets you preview a draft within this session.</p>
+      <p>Preview an education draft for an approved topic. Published articles are available in the library.</p>
       <article
         v-if="preview"
         class="space-y-4 rounded-lg border bg-white p-4"
@@ -102,6 +103,9 @@ async function createDraft() {
         <h2 class="text-xl font-semibold">
           {{ preview.content.title }}
         </h2>
+        <p class="text-sm text-slate-600">
+          {{ preview.simulation ? 'Simulated AI output' : 'Drafted with OpenAI and retrieved sources' }} · Unreviewed draft
+        </p>
         <KnowledgeArticleContent :content="preview.content" />
         <KnowledgeCitations :citations="preview.citations" />
       </article>

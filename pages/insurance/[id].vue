@@ -129,7 +129,7 @@ async function download() {
         v-if="record.requiresReview"
         class="rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-950"
       >
-        <strong>{{ workflowLabels[record.status] }}</strong> · Not final. Synthetic extraction ({{ record.provider }}).
+        <strong>{{ workflowLabels[record.status] }}</strong> · {{ record.provider === 'openai' ? 'Generated with OpenAI' : 'Simulated AI output' }}
       </div>
       <p v-if="!record.draft">
         This foundation record has no structured insurance draft.

@@ -12,6 +12,9 @@ declare module 'vitest' {
     insuranceTransientUrl: string
     inferenceDisabledUrl: string
     demoApiUrl: string
+    demoFailureUrl: string
+    demoMisconfiguredUrl: string
+    demoLiveUrl: string
     failureApiUrls: { timeout: string, malformed: string, failure: string }
     failureApiLog: string
   }
@@ -51,6 +54,13 @@ export default async function setup(project: TestProject) {
       await operator.query('update private.demo_control set enabled = true where singleton')
       servers.push(await startTestServer(local, writer, { demoEnabled: true }))
       project.provide('demoApiUrl', servers[6]!.url)
+      servers.push(await startTestServer(local, writer, { demoEnabled: true, scenario: 'failure' }))
+      project.provide('demoFailureUrl', servers[7]!.url)
+      servers.push(await startTestServer(local, writer, { demoEnabled: true, disableLiveInference: true }))
+      project.provide('demoMisconfiguredUrl', servers[8]!.url)
+      const live = await startTestServer(local, writer, { demoEnabled: true, demoProviderFixture: true })
+      servers.push(live)
+      project.provide('demoLiveUrl', live.url)
     }
     project.provide('apiBaseUrl', servers[0]!.url)
     project.provide('failureApiUrls', { timeout: servers[1]!.url, malformed: servers[2]!.url, failure: servers[3]!.url })

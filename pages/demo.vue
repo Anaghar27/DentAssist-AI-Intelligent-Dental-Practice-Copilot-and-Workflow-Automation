@@ -10,10 +10,15 @@ const role = ref<StaffRole>('dentist')
 const busy = ref(false)
 const token = ref('')
 const error = ref('')
+const challengeLoading = ref(false)
+let loadTimeout: ReturnType<typeof setTimeout> | undefined
+onMounted(async () => {
+  if (settings.demoEnabled && await load() === 'ok') await navigateTo('/dashboard')
+})
 let widget: string | undefined
 
 interface Turnstile {
-  render(element: HTMLElement, options: { 'sitekey': string, 'callback': (token: string) => void, 'expired-callback': () => void }): string
+  render(element: HTMLElement, options: { 'sitekey': string, 'callback': (token: string) => void, 'expired-callback': () => void, 'error-callback': () => void }): string
   reset(id: string): void
   remove(id: string): void
 }
@@ -23,15 +28,42 @@ let currentScript: HTMLScriptElement | undefined
 
 function renderChallenge() {
   if (!host.value || !turnstile()) return
+  clearTimeout(loadTimeout)
+  challengeLoading.value = false
   widget = turnstile()!.render(host.value, {
     'sitekey': settings.turnstileSiteKey,
-    'callback': (value) => { token.value = value },
-    'expired-callback': () => { token.value = '' },
+    'callback': (value) => {
+      error.value = ''
+      token.value = value
+    },
+    'expired-callback': () => {
+      token.value = ''
+      error.value = 'The challenge expired. Retry the verification.'
+    },
+    'error-callback': () => {
+      token.value = ''
+      error.value = 'The challenge could not complete. Retry the verification.'
+    },
   })
 }
 
-onMounted(() => {
+function challengeUnavailable() {
+  clearTimeout(loadTimeout)
+  challengeLoading.value = false
+  token.value = ''
+  error.value = 'The challenge could not load. Retry the verification.'
+  currentScript?.remove()
+}
+
+function startChallenge() {
   if (!settings.demoEnabled || !settings.turnstileSiteKey) return
+  clearTimeout(loadTimeout)
+  currentScript?.remove()
+  if (widget !== undefined) turnstile()?.remove(widget)
+  widget = undefined
+  token.value = ''
+  error.value = ''
+  challengeLoading.value = true
   if (turnstile()) {
     renderChallenge()
     return
@@ -39,14 +71,19 @@ onMounted(() => {
   currentScript = document.createElement('script')
   currentScript.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
   currentScript.async = true
-  currentScript.onload = renderChallenge
-  currentScript.onerror = () => {
-    error.value = 'The challenge could not load. Reload to try again.'
+  currentScript.onload = () => {
+    if (turnstile()) renderChallenge()
+    else challengeUnavailable()
   }
+  currentScript.onerror = challengeUnavailable
+  loadTimeout = setTimeout(challengeUnavailable, 12_000)
   document.head.append(currentScript)
-})
+}
+
+onMounted(startChallenge)
 onBeforeUnmount(() => {
-  if (widget) turnstile()?.remove(widget)
+  clearTimeout(loadTimeout)
+  if (widget !== undefined) turnstile()?.remove(widget)
   currentScript?.remove()
 })
 
@@ -67,7 +104,7 @@ async function enter() {
   }
   finally {
     token.value = ''
-    if (widget) turnstile()?.reset(widget)
+    if (widget !== undefined) turnstile()?.reset(widget)
     busy.value = false
   }
 }
@@ -87,7 +124,7 @@ async function enter() {
       @submit.prevent="enter"
     >
       <p class="text-sm">
-        Explore one staff role in a private 30-minute workspace with synthetic fixtures.
+        Explore a staff role in a private 30-minute workspace with fictional patient records.
       </p>
       <label class="grid gap-1 font-medium">
         Staff role
@@ -102,7 +139,26 @@ async function enter() {
           >{{ ROLE_LABELS[persona] }}</option>
         </select>
       </label>
+      <p class="text-sm text-slate-600">
+        Choose Dentist to generate and approve a clinical draft. Choose Practice Administrator to extract and approve
+        insurance benefits and view your audit history. Sign out to explore a different role in a fresh workspace.
+      </p>
       <div ref="challenge" />
+      <p
+        v-if="challengeLoading"
+        role="status"
+        class="text-sm"
+      >
+        Loading verification…
+      </p>
+      <button
+        v-if="error && !busy"
+        type="button"
+        class="text-sm font-medium text-teal-800 underline"
+        @click="startChallenge"
+      >
+        Retry verification
+      </button>
       <p
         v-if="error"
         role="alert"

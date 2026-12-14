@@ -1,12 +1,16 @@
 <script setup lang="ts">
 const props = defineProps<{ category: 'clinical' | 'insurance' }>()
 const patientId = ref('')
+const hydrated = ref(false)
+onMounted(() => {
+  hydrated.value = true
+})
 const busy = ref(false)
 const error = ref('')
 const key = ref('')
 
 async function generate() {
-  if (busy.value || !patientId.value) return
+  if (!hydrated.value || busy.value || !patientId.value) return
   busy.value = true
   error.value = ''
   key.value ||= crypto.randomUUID()
@@ -33,9 +37,11 @@ async function generate() {
     <ClinicalPatientSelect
       v-model="patientId"
       label="Synthetic patient"
+      required
+      :disabled="!hydrated || busy"
     />
     <p class="text-sm text-slate-700">
-      Source fixture · {{ category === 'clinical' ? 'Example clinical transcript' : 'Cedar benefit summary PDF' }}
+      {{ category === 'clinical' ? 'Fictional consultation transcript' : 'Fictional dental benefit summary (PDF)' }}
     </p>
     <p
       v-if="error"
@@ -47,7 +53,7 @@ async function generate() {
     <button
       type="submit"
       class="rounded bg-teal-700 px-3 py-2 font-semibold text-white disabled:opacity-50"
-      :disabled="busy || !patientId"
+      :disabled="!hydrated || busy || !patientId"
     >
       {{ busy ? 'Generating…' : 'Generate demo draft' }}
     </button>

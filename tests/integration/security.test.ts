@@ -41,18 +41,17 @@ it('sets cache and referrer protections on authenticated HTML', async () => {
   expect(response.headers.get('referrer-policy')).toBe('no-referrer')
 })
 
-it('serves the opt-in CSP report-only policy on HTML without blanket unsafe allowances', async () => {
-  const response = await fetch(origin + '/login', { headers: { accept: 'text/html' } })
-  expect(response.status).toBe(200)
-  const policy = response.headers.get('content-security-policy-report-only')
-  if (process.env.DENTASSIST_TEST_CSP !== '1') {
-    expect(policy).toBeNull()
-    return
+it('enforces a response-specific hydration policy without blanket unsafe allowances', async () => {
+  for (const path of ['/login', '/not-a-real-route']) {
+    const response = await fetch(origin + path, { headers: { accept: 'text/html' } })
+    expect(response.status).toBe(path === '/login' ? 200 : 404)
+    const policy = response.headers.get('content-security-policy')
+    expect(policy).toContain('frame-ancestors \'none\'')
+    expect(policy).toContain('script-src \'self\' \'sha256-')
+    expect(policy).not.toMatch(/unsafe-|report-uri|report-to/)
+    expect(response.headers.get('content-security-policy-report-only')).toBeNull()
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
   }
-  expect(policy).toContain('frame-ancestors \'none\'')
-  expect(policy).toContain('script-src \'self\'')
-  expect(policy).not.toMatch(/unsafe-|report-uri|report-to/)
-  expect(response.headers.get('content-security-policy')).toBeNull()
 })
 
 it('rejects oversized knowledge bodies and malformed UTF-8 before retrieving or generating', async () => {

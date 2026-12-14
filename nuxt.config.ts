@@ -23,6 +23,7 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     clinicalWriterUrl: '',
+    clinicalWriterCa: '',
     public: { demoEnabled: false, turnstileSiteKey: '' },
     storageProviderMode: 'mock',
     awsRegion: '',
@@ -32,6 +33,8 @@ export default defineNuxtConfig({
     awsOidcAudience: '',
     aiProviderMode: 'mock',
     openaiApiKey: '',
+    demoOpenaiApiKey: '',
+    demoLiveInference: false,
     inferenceDisabled: false,
     trustedWebOrigin: '',
     cspReportOnly: false,
@@ -78,6 +81,7 @@ export default defineNuxtConfig({
     serverAssets: [
       { baseName: 'demo-clinical', dir: './data/synthetic-transcripts', pattern: '**/clinical-001.txt' },
       { baseName: 'demo-insurance', dir: './data/synthetic-insurance', pattern: '**/cedar.pdf' },
+      { baseName: 'demo-bennett', dir: './data/demo' },
     ],
   },
 

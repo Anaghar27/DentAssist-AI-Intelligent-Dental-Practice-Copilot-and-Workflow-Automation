@@ -55,6 +55,20 @@ test('insurance · practice administrator sees a safe error for an image-only PD
   await expect(page).toHaveURL('/insurance/new')
 })
 
+test('insurance · the portfolio benefit summary is linked to Maya Bennett', async ({ page }) => {
+  await page.goto('/insurance/new')
+  await login(page, 'admin_staff')
+  await expect(page).toHaveURL('/insurance/new')
+  await page.getByRole('combobox', { name: 'Synthetic patient' }).selectOption({ label: 'DEMO-P001 · Maya Bennett' })
+  await page.getByLabel('Insurance PDF').setInputFiles('data/demo/cedar-harbor-benefits.pdf')
+  await page.getByRole('button', { name: 'Extract insurance draft' }).click()
+  await expect(page).toHaveURL(/\/insurance\/[a-f0-9-]{36}$/)
+  await expect(page.getByText(/DEMO-P001 · Maya Bennett · cedar-harbor-benefits\.pdf/)).toBeVisible()
+  await expect(page.getByText('Cedar Harbor PPO', { exact: true })).toBeVisible()
+  await expect(page.getByRole('row', { name: /Annual maximum/ })).toContainText('$1,500.00')
+  await expect(page.getByRole('row', { name: /Annual maximum/ })).toContainText('$1,000.00')
+})
+
 test('insurance · clinical-only staff cannot open insurance pages or list API', async ({ page }) => {
   await page.goto('/login')
   await login(page, 'assistant')

@@ -1,7 +1,19 @@
-# Milestone 4.1 · Security remediation and public deployment readiness
+# Deployment readiness
 
-**Release decision · BLOCKED on hosted staging verification.** A publicly accessible Vercel portfolio application is a completion
-requirement. The safety controls and isolated demo are implemented locally. The current dependency audit is clear. Hosted Auth and infrastructure checks and owner-approved promotion still gate public traffic.
+## Revised active release
+
+Only the existing `dentassist-demo` Vercel Hobby and Supabase Free projects are in the active release. The complete application with real Amazon S3 and OpenAI stays independently demonstrable on local Supabase. Preserve the initialized and protected `dentassist-staff` projects and their verification evidence.
+
+The candidate adds a closed-by-default demo migration, isolated OpenAI configuration, database spend reservations, a separate public live embedding space, an operator-reviewed education library and a SHA-gated GitHub staging workflow. Batch 1's 492-check baseline remains accepted. The accepted local baseline passed 512 checks. The protected-candidate audit passed 521 checks, both production builds and stack teardown. [Candidate audit evidence](../milestones/07.md#protected-candidate-audit). Hosted readiness remains blocked pending the exact reviewed SHA, the forward migration and runtime authorization, live spending and embedding approval, the protected verification window and public promotion approval.
+
+The active [single-website ledger](single-website-ledger.md), [runtime matrix](environment-matrix.md) and [release runbook](release-runbook.md) supersede the two-target proposals below. The original hosted S3 and OIDC requirements remain blocked and outside this release.
+
+
+**Public release · BLOCKED.** Milestone 7 preflight confirmed the accepted M6 Git baseline. Owner-created accounts and Supabase targets are recorded. C0 is approved with hosted AWS excluded. Both Vercel projects are configured with All Deployments protection. The Turnstile widget exists, and the owner accepted the verified C1 database foundation on both Supabase projects. The owner approved the realistic fixture preview and the scoped [writer, staff Auth, patient and corpus initialization](hosted-verification.md#execution-results) completed. Both projects have verified restricted writers and disabled paid inference. The approved demo-only fixture migration passed hosted verification. Staff kept 13 migrations and demo has 14. Public admission remains off and a compatible protected candidate requires separate deployment approval. Protected application deployment and end-to-end hosted verification are pending. Infrastructure is limited to $0/month and $0 one-time. Hosted AWS is excluded from C0 because the verified managed Free project blocks custom OIDC provider creation. See the [M7 evidence and release gates](../milestones/07.md), [environment inventory](environment-matrix.md) and [cost plan](cost-plan.md).
+
+## Milestone 4.1 historical assessment
+
+The topology descriptions below are historical. The active release configuration is in the environment inventory.
 
 Assessment date: December 12, 2026. The working tree included the accepted Milestone 4 changes
 on top of `ab0cbe0` and the `v0.3.0` tag. Verification used Node 24.24.0, npm 11.21.3,
@@ -88,9 +100,7 @@ secret tooling, package scripts, and repository deployment configuration.
 
 ## Isolated public demo design
 
-Keep the public demo in a separate Supabase project,
-S3 bucket, Vercel project/environment and OpenAI project from any development, preview or staff
-environment. The public environment contains fictional fixture data exclusively.
+The public demo uses its own Supabase and Vercel projects and serves fictional fixtures exclusively. Mock storage and mock inference run without AWS or OpenAI credentials.
 
 | Capability | Required design and verification |
 | --- | --- |
@@ -110,9 +120,9 @@ database membership expiry and role checks on the Data API and protected writers
 | Boundary | Required production change |
 | --- | --- |
 | Vercel Node runtime | Use the verified Nitro `vercel` preset and Node 24.x, with the same validated build inputs. The local Build Output API artifact declares `nodejs24.x` and contains the `unpdf` worker module. Vercel selects the runtime patch. Build with the pinned Node patch on controlled CI and prove engine compatibility before release. Choose a region close to Supabase and S3 and test cold starts, concurrent requests, PDF workers and real function duration. Direct browser-to-S3 PUT/GET avoids Vercel's 4.5 MB function request/response limit for 5 MiB PDFs. |
-| Hosted Supabase and migrations | Separate preview and production projects. Set exact Auth site and redirect URLs, disable open registrations, and restrict transport and keys. Apply reviewed additive migrations through a dedicated migration identity, with backup/checkpoint, dry-run in staging, version alignment and security smoke tests before application promotion. Keep the demo fixtures in a dedicated provisioning path. |
+| Hosted Supabase and migrations | Reuse two separate Free projects for staff and demo. Verify protected production-environment candidates on each target. Set exact Auth site and redirect URLs, disable open registrations, and restrict transport and keys. Apply reviewed additive migrations through a dedicated migration identity, with backup/checkpoint, dry-run in staging, version alignment and security smoke tests before application promotion. Keep the demo fixtures in a dedicated provisioning path. |
 | PostgreSQL writer and pooling | Provision a LOGIN only for `dentassist_clinical_writer` grants. The writer accepts the restricted dotted username only on Supavisor transaction port 6543 and requires verified TLS. Pool size is two per process for this mode. Verify the hosted CA, project reference, database-role timeout settings and maximum pool connections in staging. Use parameterized unnamed statements and single-statement transactions for the writer. Test credentials, timeouts, concurrency, quota and rollback on the real pooled endpoint. Use a separate migration connection. |
-| S3 bucket and OIDC | Separate public demo and staging buckets. Require versioning, SSE-S3, Block Public Access, bucket-owner-enforced ownership and TLS. Both hosted storage paths use the official pinned Vercel AWS OIDC credential provider. Local development retains the AWS profile behavior. Confirm the role ARN and audience, then test STS federation from protected staging. Match audience, team/project and production environment exactly in IAM trust. Grant only `s3:GetBucketVersioning` for that bucket, and `s3:PutObject`, `s3:GetObject` and `s3:GetObjectVersion` for the scoped demo prefix. Grant cleanup permissions to a separate identity. |
+| S3 bucket and OIDC | Use one dedicated staff bucket only after charge-free AWS and OIDC checks pass. The public demo has no S3 bucket or AWS role. Require versioning, SSE-S3, Block Public Access, bucket-owner-enforced ownership and TLS. Both hosted storage paths use the official pinned Vercel AWS OIDC credential provider. Local development retains the AWS profile behavior. Confirm the role ARN and audience, then test STS federation from protected staging. Match audience, team/project and production environment exactly in IAM trust. Grant only `s3:GetBucketVersioning` for that bucket, and `s3:PutObject`, `s3:GetObject` and `s3:GetObjectVersion` for the scoped staff fixture prefix. Grant cleanup permissions to a separate identity. |
 | Browser S3 CORS | Allow exact approved HTTPS origins and required methods. Validate a real mobile browser preflight and signed TXT/PDF PUT with content type, checksum, SSE, and `If-None-Match`, followed by the checked version-specific GET. Cookies and the Vercel session stay on the application origin. Confirm public direct GET and cross-prefix signatures are denied. |
 | Server runtime secrets | Production holds a database writer DSN, OpenAI project key and OIDC role reference in restricted runtime env. The only Supabase values exposed to browser bundles are its project URL and publishable key. Set canonical `NUXT_TRUSTED_WEB_ORIGIN`, private storage mode and region/bucket/prefix. Keep provider passwords and long-lived cloud secrets out of repository, build logs, preview and public artifacts. |
 | Dedicated OpenAI project and costs | Restrict model access and key scopes to required API operations. Open production with fixture-backed mock mode and the live switch off. For authorized live use, choose project rate limits and spend alerts, enable enforceable project or key limits where supported, and verify they are active. Billing enforcement can lag. Use the app's bounded attempts, per-workspace caps and kill switch as the immediate controls. |

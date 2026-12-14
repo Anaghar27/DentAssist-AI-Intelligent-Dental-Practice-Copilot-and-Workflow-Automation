@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
-const url = 'http://127.0.0.1:41927'
+const port = Number(process.env.DENTASSIST_BROWSER_BASE_PORT ?? 41927)
+const url = `http://127.0.0.1:${port}`
 const middlewareServer = {
   command: 'node --import tsx scripts/serve-browser-tests.ts',
   url: `${url}/api/health`,
@@ -8,7 +9,7 @@ const middlewareServer = {
 }
 const servers = [middlewareServer]
 if (process.env.DENTASSIST_TEST_DEMO === '1') {
-  servers.push({ ...middlewareServer, command: `DENTASSIST_BROWSER_DEMO=1 ${middlewareServer.command}`, url: 'http://127.0.0.1:41928/api/health' })
+  servers.push({ ...middlewareServer, command: `DENTASSIST_BROWSER_DEMO=1 ${middlewareServer.command}`, url: `http://127.0.0.1:${port + 1}/api/health` })
 }
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
 

@@ -71,9 +71,10 @@ export function documentSummary(row: DocumentRow): ClinicalDocument {
 }
 
 export async function visiblePatient(staff: StaffContext, id: string) {
-  const result = await staff.client.from('patients').select('id').eq('id', id).eq('is_synthetic', true).maybeSingle()
+  const result = await staff.client.from('patients').select('id, display_name').eq('id', id).eq('is_synthetic', true).maybeSingle()
   if (result.error) throw internalError()
   if (!result.data) throw notFound('Patient not found.')
+  return result.data
 }
 
 export async function visibleDocument(staff: StaffContext, id: string, type: DocumentType | null = 'clinical_transcript') {

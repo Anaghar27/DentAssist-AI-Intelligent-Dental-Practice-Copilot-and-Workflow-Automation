@@ -33,9 +33,19 @@ export async function requireIdentity(event: H3Event) {
   return { id: claims.sub, anonymous: claims.is_anonymous === true }
 }
 
+export function requireDemoProviderIsolation(event: H3Event) {
+  const config = useRuntimeConfig(event)
+  if (config.aiProviderMode !== 'mock' || config.insuranceProviderMode !== 'mock'
+    || config.knowledgeProviderMode !== 'mock' || config.storageProviderMode !== 'mock'
+    || config.openaiApiKey || [config.awsRoleArn, config.awsS3Bucket, config.awsRegion, config.awsS3Prefix, config.awsOidcAudience].some(Boolean)) {
+    throw forbidden('Demo providers are unavailable.')
+  }
+}
+
 export async function requireStaff(event: H3Event): Promise<StaffContext> {
   const { id: userId, anonymous } = await requireIdentity(event)
   if (anonymous !== useRuntimeConfig(event).public.demoEnabled) throw forbidden()
+  if (anonymous) requireDemoProviderIsolation(event)
 
   const client = await scopedDataClient(event)
 

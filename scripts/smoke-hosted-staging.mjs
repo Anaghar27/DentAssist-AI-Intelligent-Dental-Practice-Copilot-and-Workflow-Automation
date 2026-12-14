@@ -54,9 +54,11 @@ function capability(value, storageHost) {
   return url
 }
 
-export async function smokeHostedStaging(env, request = fetch) {
+export async function smokeHostedStaging(env, request = fetch, document = 'text') {
   const config = configuration(env)
-  const fixture = await readFile(new URL('../data/synthetic-transcripts/clinical-001.txt', import.meta.url))
+  assert(document === 'text' || document === 'pdf', 'Choose an approved fixture category.')
+  const pdf = document === 'pdf'
+  const fixture = await readFile(new URL(pdf ? '../data/demo/cedar-harbor-benefits.pdf' : '../data/synthetic-transcripts/clinical-001.txt', import.meta.url))
   const checksum = createHash('sha256').update(fixture).digest('hex')
   function send(url, options = {}) {
     return request(url, { redirect: 'error', ...options, signal: AbortSignal.timeout(12_000) })
@@ -94,8 +96,8 @@ export async function smokeHostedStaging(env, request = fetch) {
   const patient = await staffApi(`/api/patients/${config.patientId}`)
   assert(patient.isSynthetic === true && /^DEMO-P\d{3}$/.test(patient.patientCode), 'Approved staging patient is not a synthetic fixture.')
   const reservation = await staffApi('/api/documents/upload-url', {
-    patientId: config.patientId, documentType: 'clinical_transcript', filename: 'staging-smoke.txt',
-    mimeType: 'text/plain', sizeBytes: fixture.byteLength, checksum,
+    patientId: config.patientId, documentType: pdf ? 'insurance_pdf' : 'clinical_transcript',
+    filename: pdf ? 'cedar-harbor-benefits.pdf' : 'staging-smoke.txt', mimeType: pdf ? 'application/pdf' : 'text/plain', sizeBytes: fixture.byteLength, checksum,
   })
   const upload = capability(reservation.uploadUrl, config.storageHost)
   const headers = reservation.requiredHeaders
@@ -125,15 +127,47 @@ export async function smokeHostedStaging(env, request = fetch) {
   assert(download.searchParams.has('versionId'), 'Staging storage download is not bound to a version.')
   const response = await send(download, { headers: { origin: config.staffOrigin } })
   assert(response.ok && response.headers.get('access-control-allow-origin') === config.staffOrigin,
-    'Staging S3 denied the demo origin on versioned download.')
+    'Staging S3 denied the staff origin on versioned download.')
   assert(createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex') === checksum,
     'Staging downloaded fixture differs from the uploaded fixture.')
   console.log('PASS: hosted writer, temporary S3 credentials, CORS, write-once PUT and versioned fixture download.')
 }
 
+export async function checkProtectedStaging(env, request = fetch) {
+  const observations = []
+  for (const target of ['STAFF', 'DEMO']) {
+    const origin = env[`DENTASSIST_STAGING_${target}_ORIGIN`]
+    const candidate = URL.canParse(origin) ? new URL(origin) : null
+    assert(candidate?.origin === origin && candidate.protocol === 'https:' && candidate.hostname.endsWith('.vercel.app'),
+      'Use an exact protected Vercel origin for each target.')
+    assert(!observations.some(item => item.origin === origin), 'Use distinct staff and demo origins.')
+    const get = (route, headers = {}) => request(origin + route, {
+      redirect: 'manual', headers, signal: AbortSignal.timeout(8000),
+    })
+    const anonymous = await get('/api/health')
+    assert([401, 403, 302, 307].includes(anonymous.status), 'Signed-out request reached a protected candidate.')
+    const bypass = env.DENTASSIST_STAGING_VERCEL_PROTECTION_BYPASS
+    if (bypass) {
+      const headers = { 'x-vercel-protection-bypass': bypass }
+      const health = await get('/api/health', headers)
+      assert(health.ok && (await health.json()).data?.status === 'ok', 'Protected runtime health failed.')
+      const privateApi = await get('/api/dashboard/stats', headers)
+      assert(privateApi.status === 401, 'Protected runtime did not require application authentication.')
+      const html = await get(target === 'DEMO' ? '/demo' : '/login', { ...headers, accept: 'text/html' })
+      assert(html.ok && /script-src [^;]+sha256-/.test(html.headers.get('content-security-policy') ?? ''),
+        'Protected HTML did not enforce the reviewed hydration policy.')
+    }
+    observations.push({ target, origin, signedOutStatus: anonymous.status, runtimeChecked: Boolean(bypass) })
+  }
+  return observations.map(({ target, signedOutStatus, runtimeChecked }) => ({ target, signedOutStatus, runtimeChecked }))
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    await smokeHostedStaging(process.env)
+    const mode = process.argv[2] ?? 'read-only'
+    if (mode === 'read-only') console.log(JSON.stringify(await checkProtectedStaging(process.env)))
+    else if (mode === 'aws' && process.env.DENTASSIST_APPROVED_STAGING_AWS_SMOKE === '1') await smokeHostedStaging(process.env, fetch, process.argv[3])
+    else throw new Error('The AWS smoke requires mode aws and an explicitly approved scoped run.')
   }
   catch (error) {
     // Network and JSON parse errors can include request details. Never print their messages.

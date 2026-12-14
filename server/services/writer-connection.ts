@@ -4,10 +4,13 @@ export function isSupavisor(connection: URL) {
 
 export function writerConnectionAllowed(connection: URL) {
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(connection.hostname)
-  const namedWriter = isSupavisor(connection)
-    ? /^dentassist_m2_[a-z\d_]+\.[a-z\d]{20}$/.test(connection.username)
-    : /^dentassist_m2_[a-z\d_]+$/.test(connection.username)
-  return ['postgres:', 'postgresql:'].includes(connection.protocol)
-    && namedWriter && !!connection.password
-    && (loopback || connection.searchParams.get('sslmode') === 'verify-full')
+  // node-postgres accepts query parameters that override the connection authority.
+  if (['host', 'port', 'user', 'password'].some(name => connection.searchParams.has(name))) return false
+  if (!['postgres:', 'postgresql:'].includes(connection.protocol) || !connection.password) return false
+  if (loopback) return /^dentassist_m2_[a-z\d_]+$/.test(connection.username)
+
+  const [sslmode, duplicateMode] = connection.searchParams.getAll('sslmode')
+  return isSupavisor(connection)
+    && /^dentassist_m2_[a-z\d_]+\.[a-z\d]{20}$/.test(connection.username)
+    && sslmode === 'verify-full' && duplicateMode === undefined
 }

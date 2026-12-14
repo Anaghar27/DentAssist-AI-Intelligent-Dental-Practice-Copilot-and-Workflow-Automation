@@ -33,7 +33,8 @@ export function assertLoopbackUrl(url: string): void {
 export function getLocalSupabase(): LocalSupabase {
   let raw: string
   try {
-    raw = execFileSync('supabase', ['status', '-o', 'json'], {
+    const workdir = process.env.DENTASSIST_LOCAL_SUPABASE_WORKDIR
+    raw = execFileSync('supabase', ['status', '-o', 'json', ...(workdir ? ['--workdir', workdir] : [])], {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     })

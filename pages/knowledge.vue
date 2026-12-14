@@ -9,15 +9,16 @@ useHead({ title: 'Dental knowledge | DentAssist AI' })
 const demo = useRuntimeConfig().public.demoEnabled
 const question = ref('')
 const topic = ref<Topic>('oral-hygiene')
-const answer = ref<KnowledgeAnswer | null>(null)
+const answer = ref<(KnowledgeAnswer & { provider?: 'openai' | 'mock' }) | null>(null)
 const busy = ref(false)
 const error = ref('')
 
 async function ask() {
   busy.value = true
   error.value = ''
+  answer.value = null
   try {
-    const response = await $fetch<ApiResponse<KnowledgeAnswer>>('/api/knowledge/query', {
+    const response = await $fetch<ApiResponse<KnowledgeAnswer & { provider?: 'openai' | 'mock' }>>('/api/knowledge/query', {
       method: 'POST', body: demo ? { topic: topic.value } : { question: question.value }, ignoreResponseError: true,
     })
     if (response.success) answer.value = response.data
@@ -99,6 +100,12 @@ async function ask() {
       role="status"
       class="space-y-3"
     >
+      <p
+        v-if="answer.provider"
+        class="text-sm text-slate-600"
+      >
+        {{ answer.provider === 'openai' ? 'Answered with OpenAI and retrieved sources' : 'Simulated AI output' }}
+      </p>
       <p
         v-if="answer.status === 'abstained'"
         class="rounded-md border bg-white p-4"

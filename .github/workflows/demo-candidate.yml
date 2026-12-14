@@ -1,0 +1,52 @@
+name: Stage DentAssist recruiter demo
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Full main SHA reviewed for the protected demo candidate
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: dentassist-demo-candidate
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment: dentassist-demo-protected
+    steps:
+      - name: Require a successful quality run for the exact revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          [[ "$REVIEWED_SHA" =~ ^[0-9a-f]{40}$ && "$REVIEWED_SHA" = "$GITHUB_SHA" ]]
+          runs=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f head_sha="$REVIEWED_SHA" -f branch=main -f event=push -f status=success)
+          jq -e --arg sha "$REVIEWED_SHA" 'any(.workflow_runs[]; .head_sha == $sha and .conclusion == "success")' <<< "$runs"
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - name: Install Vercel CLI at the reviewed version
+        run: npm install --prefix "$RUNNER_TEMP/dentassist-vercel" --no-save --ignore-scripts vercel@69.1.0
+      - name: Verify the project and stage without assigning the production alias
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          [[ "$VERCEL_PROJECT_ID" =~ ^prj_[a-zA-Z0-9]+$ && "$VERCEL_ORG_ID" =~ ^(team|user)_[a-zA-Z0-9]+$ ]]
+          project=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID?teamId=$VERCEL_ORG_ID")
+          jq -e --arg id "$VERCEL_PROJECT_ID" '.id == $id and .name == "dentassist-demo" and .ssoProtection.deploymentType == "all"' <<< "$project" >/dev/null
+          "$RUNNER_TEMP/dentassist-vercel/node_modules/.bin/vercel" deploy --prod --skip-domain --yes --token "$VERCEL_TOKEN"

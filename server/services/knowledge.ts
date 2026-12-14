@@ -1,14 +1,16 @@
 import type { H3Event } from 'h3'
-import type { KnowledgeChunk, Topic } from '../../shared/schemas/knowledge'
+import { z } from 'zod'
+import { answerModel, type KnowledgeChunk, type Topic } from '../../shared/schemas/knowledge'
 import { knowledgeTopics } from '../../shared/knowledge/catalog'
-import { answerWithOpenAI, embedWithOpenAI } from '../providers/knowledge-ai'
+import { answerWithOpenAI, embedWithOpenAI, KNOWLEDGE_SYSTEM_PROMPT } from '../providers/knowledge-ai'
 import type { StaffContext } from '../utils/auth'
 import { ApiError, badRequest, forbidden } from '../utils/errors'
-import { consumeResourceQuota, recordKnowledgeRun } from './clinical-writer'
+import { consumeResourceQuota, matchPublicKnowledge, recordKnowledgeRun } from './clinical-writer'
 import {
   abstention, EMBEDDING_MODEL, isGeneralQuestion, MOCK_SPACE, mockAnswer, mockEmbedding,
   OPENAI_SPACE, prepareKnowledgeEvidence, terms, TOP_K, validatedAnswer,
 } from './knowledge-core'
+import { publicInferenceEnabled, runPublicInference } from './public-inference'
 
 export function knowledgeDatabaseError(code: string): never {
   if (code === '42501') throw forbidden()
@@ -103,7 +105,24 @@ export async function answerQuestion(event: H3Event, staff: StaffContext, questi
 export async function demoQuestion(event: H3Event, staff: StaffContext, topic: Topic, drafting = false) {
   if (!staff.profile.demo) throw forbidden()
   await consumeResourceQuota(event, staff.profile.id, drafting ? 'education' : 'knowledge', drafting ? 'draft' : 'ask')
-  return demoAnswer(topic)
+  if (publicInferenceEnabled(event, staff)) {
+    const retrieved = await matchPublicKnowledge(event, staff.profile.id, topic).catch(() => [])
+    const question = knowledgeTopics[topic].question
+    const { chunks } = prepareKnowledgeEvidence(question,
+      drafting ? retrieved.filter(chunk => chunk.source_key === topic) : retrieved, OPENAI_SPACE)
+    if (chunks.length) {
+      const schema = z.toJSONSchema(answerModel)
+      delete schema.$schema
+      const output = await runPublicInference(event, staff, { kind: drafting ? 'education' : 'knowledge', topic }, {
+        name: 'grounded_dental_answer', schema, system: KNOWLEDGE_SYSTEM_PROMPT,
+        content: JSON.stringify({ question, passages: chunks.map(chunk => ({ chunkId: chunk.chunk_id, content: chunk.content })) }),
+      }, raw => validatedAnswer(answerModel.parse(raw), chunks, drafting))
+      if (output && (!drafting || output.value.status === 'answered')) {
+        return { ...output.value, provider: 'openai' as const }
+      }
+    }
+  }
+  return { ...demoAnswer(topic), provider: 'mock' as const }
 }
 
 export function makeArticle(topic: Topic, answer: Awaited<ReturnType<typeof answerQuestion>>) {

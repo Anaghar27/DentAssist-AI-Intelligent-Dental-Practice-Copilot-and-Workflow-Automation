@@ -84,7 +84,13 @@ watch(() => note.value?.source.id, async (documentId, _, cleanup) => {
         v-if="note.provider === 'mock'"
         class="mt-2 text-sm text-slate-600"
       >
-        Demo-generated using the deterministic mock.
+        Simulated AI output
+      </p>
+      <p
+        v-else-if="note.provider === 'openai'"
+        class="mt-2 text-sm text-slate-600"
+      >
+        Generated with OpenAI
       </p>
       <div class="mt-5 grid items-start gap-4 lg:grid-cols-2">
         <section

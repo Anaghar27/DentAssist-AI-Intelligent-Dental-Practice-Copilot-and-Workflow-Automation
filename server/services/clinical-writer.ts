@@ -8,7 +8,8 @@ let pool: Pool | undefined
 type Operation = 'reserve' | 'storage' | 'verify' | 'reject' | 'claim' | 'start_run' | 'succeed' | 'fail'
 
 function writerPool(event: H3Event) {
-  const url = useRuntimeConfig(event).clinicalWriterUrl
+  const config = useRuntimeConfig(event)
+  const url = config.clinicalWriterUrl
   if (!url) throw new ApiError('UNAVAILABLE')
   if (!pool) {
     let connection: URL
@@ -20,8 +21,12 @@ function writerPool(event: H3Event) {
     }
     if (!writerConnectionAllowed(connection)) throw new ApiError('UNAVAILABLE')
     const pooled = isSupavisor(connection)
+    const tls = pooled && config.clinicalWriterCa
+      ? { ca: config.clinicalWriterCa, rejectUnauthorized: true, servername: connection.hostname }
+      : undefined
+    if (tls) connection.searchParams.delete('sslmode')
     pool = new Pool({
-      connectionString: url, max: pooled ? 2 : 4, idleTimeoutMillis: 10_000, allowExitOnIdle: true,
+      connectionString: tls ? connection.href : url, ssl: tls, max: pooled ? 2 : 4, idleTimeoutMillis: 10_000, allowExitOnIdle: true,
       connectionTimeoutMillis: 3500, statement_timeout: pooled ? undefined : 5000, query_timeout: 6000,
     })
     // An idle PostgreSQL socket may be closed during a local database restart.
@@ -120,4 +125,35 @@ export async function demoFixtureSource(event: H3Event, actor: string, category:
     if (code === 'DA001') throw new ApiError('RATE_LIMITED')
     throw new ApiError('UNAVAILABLE', 'The fixture source is unavailable.')
   }
+}
+
+export async function admitPublicInference(event: H3Event, actor: string, kind: string, workflow: string | null, topic: string | null) {
+  const result = await writerPool(event).query<{ admission: { id?: string, result?: unknown } }>(
+    'select private.admit_public_ai($1::uuid,$2::text,$3::uuid,$4::text) as admission', [actor, kind, workflow, topic],
+  )
+  return result.rows[0]!.admission
+}
+
+export async function completePublicInference(
+  event: H3Event, actor: string, id: string, inputTokens: number | null, outputTokens: number | null, validated: boolean, result: unknown,
+) {
+  const response = await writerPool(event).query<{ accepted: boolean }>(
+    'select private.complete_public_ai($1::uuid,$2::uuid,$3::integer,$4::integer,$5::boolean,$6::jsonb) as accepted',
+    [actor, id, inputTokens, outputTokens, validated, result === null ? null : JSON.stringify(result)],
+  )
+  return response.rows[0]?.accepted === true
+}
+
+export async function matchPublicKnowledge(event: H3Event, actor: string, topic: string) {
+  const result = await writerPool(event).query<import('../../shared/schemas/knowledge').KnowledgeChunk>(
+    'select * from private.match_public_ai($1::uuid,$2::text)', [actor, topic],
+  )
+  return result.rows
+}
+
+export async function readPublicDemoLibrary(event: H3Event, slug: string | null, search: string | null, category: string | null) {
+  const result = await writerPool(event).query<{ article: unknown }>(
+    'select private.read_public_demo_library($1::text,$2::text,$3::text) as article', [slug, search, category],
+  )
+  return result.rows[0]!.article
 }

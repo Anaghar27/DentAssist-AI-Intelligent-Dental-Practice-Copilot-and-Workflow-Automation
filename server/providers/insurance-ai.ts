@@ -23,17 +23,22 @@ function count(value: unknown) {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 2_147_483_647 ? value : null
 }
 
-export function createOpenAIInsuranceProvider(apiKey: string, model: string): InsuranceProvider {
-  if (!apiKey || !/^[a-z\d][a-z\d.-]{0,99}$/i.test(model)) {
-    throw new ApiError('UNAVAILABLE', 'An OpenAI API key and a configured insurance or clinical model are required.')
-  }
-  // The provider checks the shape. Zod and the source grounder enforce domain constraints locally.
+export function insuranceProviderSchema() {
   const schema = z.toJSONSchema(insuranceProposal, {
     override: ({ jsonSchema }) => {
       delete jsonSchema.pattern
     },
   })
   delete schema.$schema
+  return schema
+}
+
+export function createOpenAIInsuranceProvider(apiKey: string, model: string): InsuranceProvider {
+  if (!apiKey || !/^[a-z\d][a-z\d.-]{0,99}$/i.test(model)) {
+    throw new ApiError('UNAVAILABLE', 'An OpenAI API key and a configured insurance or clinical model are required.')
+  }
+  // The provider checks the shape. Zod and the source grounder enforce domain constraints locally.
+  const schema = insuranceProviderSchema()
   const assistant = new ChatOpenAI({
     apiKey, model, maxRetries: 0, maxTokens: 5000, useResponsesApi: true, streaming: false,
     modelKwargs: { store: false },

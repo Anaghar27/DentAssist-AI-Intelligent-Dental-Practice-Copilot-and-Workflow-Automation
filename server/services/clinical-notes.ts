@@ -1,16 +1,18 @@
 import type { H3Event } from 'h3'
-import type { z } from 'zod'
+import { z } from 'zod'
 import { clinicalStatus, draftSchema, evidenceSchema, warningSchema, type generationRequest, type noteQuery } from '../../shared/schemas/clinical'
 import { reviewedClinicalSchema } from '../../shared/schemas/review'
 import type { ClinicalNote, ClinicalSummary } from '../../shared/types/clinical'
-import { CLINICAL_PROMPT_VERSION } from '../prompts/clinical'
-import { createMockClinicalProvider, createOpenAIProvider, type ProviderOutput } from '../providers/clinical-ai'
+import { publicInferenceModel } from '../../shared/public-inference'
+import { CLINICAL_PROMPT_VERSION, CLINICAL_SYSTEM_PROMPT } from '../prompts/clinical'
+import { clinicalProviderShape, createMockClinicalProvider, createOpenAIProvider, type ProviderOutput } from '../providers/clinical-ai'
 import type { StaffContext } from '../utils/auth'
 import { ApiError, internalError, notFound } from '../utils/errors'
 import { totalPages } from '../utils/patients'
 import { clinicalWriter, consumeResourceQuota } from './clinical-writer'
 import { documentSummary, privateVerifiedSource, sourceStorage, verifyBytes, visibleDocument, visiblePatient } from './documents'
 import { extractWithDeadline, requireInferenceAvailable } from './provider-deadline'
+import { runPublicInference } from './public-inference'
 import { reviewDetail } from './reviews'
 import { groundDraft } from './soap'
 import { encodeTranscript, sha256 } from './source-validation'
@@ -79,7 +81,7 @@ interface ClaimedGeneration {
 
 type Claim = ClaimedGeneration | { outcome: string, noteId?: string }
 
-export async function generateClinicalNote(event: H3Event, staff: StaffContext, input: z.infer<typeof generationRequest>) {
+export async function generateClinicalNote(event: H3Event, staff: StaffContext, input: z.infer<typeof generationRequest>, approvedFixture = false) {
   const config = useRuntimeConfig(event)
   requireInferenceAvailable(config.aiProviderMode, config.inferenceDisabled)
   await visiblePatient(staff, input.patientId)
@@ -132,6 +134,21 @@ export async function generateClinicalNote(event: H3Event, staff: StaffContext, 
       const verified = await verifyBytes(storage, source, version)
       await write('verify', { documentId: result.documentId, storageMode: storage.mode, version: verified.version })
       text = verified.text
+    }
+
+    if (approvedFixture && staff.profile.demo) {
+      const schema = z.toJSONSchema(clinicalProviderShape)
+      delete schema.$schema
+      const live = await runPublicInference(event, staff, { kind: 'clinical', workflow: workflowId }, {
+        name: 'clinical_soap', schema, system: CLINICAL_SYSTEM_PROMPT, content: JSON.stringify({ transcript: text }),
+      }, raw => groundDraft(raw, text))
+      if (live) {
+        attempts = 1
+        usage = { raw: null, inputTokens: live.inputTokens, outputTokens: live.outputTokens }
+        await write('start_run', { workflowId, provider: 'openai', model: publicInferenceModel, promptVersion: CLINICAL_PROMPT_VERSION })
+        const saved = await write<{ noteId: string }>('succeed', { ...runMetrics(), ...live.value })
+        return { note: await clinicalNote(staff, saved.noteId), replay: false }
+      }
     }
 
     await write('start_run', { workflowId, provider: provider.name, model: provider.model, promptVersion: CLINICAL_PROMPT_VERSION })

@@ -58,6 +58,19 @@ try {
     assert.match(response.headers.get('cache-control') ?? '', /private.*no-store/u)
     console.log(JSON.stringify({ path, status: response.status }))
   }
+  const oldVercel = process.env.VERCEL
+  try {
+    // The Vercel bundle must reject even health traffic on an invalid hosted configuration.
+    process.env.VERCEL = '1'
+    const unavailable = await fetch(`http://127.0.0.1:${address.port}/api/health`)
+    assert.equal(unavailable.status, 503)
+    assert.doesNotMatch(await unavailable.text(), /clinicalWriterUrl|sb_publishable_|Supabase identity/)
+    console.log(JSON.stringify({ path: '/api/health', invalidHostedConfiguration: 503 }))
+  }
+  finally {
+    if (oldVercel === undefined) delete process.env.VERCEL
+    else process.env.VERCEL = oldVercel
+  }
 }
 finally {
   server.close()

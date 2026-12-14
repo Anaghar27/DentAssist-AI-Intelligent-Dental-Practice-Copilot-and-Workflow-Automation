@@ -3,8 +3,9 @@ import { z } from 'zod'
 import { clinicalStatus } from '../../shared/schemas/clinical'
 import { INSURANCE_SCHEMA_VERSION, LEGACY_INSURANCE_NORMALIZATION_VERSION, insuranceDraft, insuranceEvidence, insuranceWarning, reviewedInsuranceSchema, type insuranceExtract, type insuranceQuery } from '../../shared/schemas/insurance'
 import type { InsuranceRecord, InsuranceSummary } from '../../shared/types/insurance'
-import { INSURANCE_PROMPT_VERSION } from '../prompts/insurance'
-import { createOpenAIInsuranceProvider, createMockInsuranceProvider } from '../providers/insurance-ai'
+import { publicInferenceModel } from '../../shared/public-inference'
+import { INSURANCE_PROMPT_VERSION, INSURANCE_SYSTEM_PROMPT } from '../prompts/insurance'
+import { createOpenAIInsuranceProvider, createMockInsuranceProvider, insuranceProviderSchema } from '../providers/insurance-ai'
 import { requireStaff, type StaffContext } from '../utils/auth'
 import { ApiError, internalError, notFound } from '../utils/errors'
 import { totalPages } from '../utils/patients'
@@ -12,6 +13,7 @@ import { requireCapability } from '../utils/permissions'
 import { clinicalWriter, consumeResourceQuota } from './clinical-writer'
 import { documentSummary, privateVerifiedSource, sourceStorage, verifyPdfBytes, visibleDocument, visiblePatient } from './documents'
 import { groundInsurance } from './insurance-grounding'
+import { runPublicInference } from './public-inference'
 import { reviewDetail } from './reviews'
 import { extractWithDeadline, requireInferenceAvailable } from './provider-deadline'
 import { sha256 } from './source-validation'
@@ -94,7 +96,7 @@ export async function insuranceSource(event: H3Event, staff: StaffContext, id: s
   return { pages: pages.map(({ page, text }) => ({ page, text })) }
 }
 
-export async function extractInsurance(event: H3Event, staff: StaffContext, input: z.infer<typeof insuranceExtract>) {
+export async function extractInsurance(event: H3Event, staff: StaffContext, input: z.infer<typeof insuranceExtract>, approvedFixture = false) {
   const config = useRuntimeConfig(event)
   requireInferenceAvailable(config.insuranceProviderMode, config.inferenceDisabled)
   await visiblePatient(staff, input.patientId)
@@ -138,6 +140,21 @@ export async function extractInsurance(event: H3Event, staff: StaffContext, inpu
       : requestedModel !== null ? createOpenAIInsuranceProvider(config.openaiApiKey, requestedModel) : null
     if (!provider) throw new ApiError('UNAVAILABLE')
     const { pages } = await verifyPdfBytes(storage, source, source.version)
+    if (approvedFixture && staff.profile.demo) {
+      const live = await runPublicInference(event, staff, { kind: 'insurance', workflow: workflowId }, {
+        name: 'insurance_extraction', schema: insuranceProviderSchema(), system: INSURANCE_SYSTEM_PROMPT,
+        content: JSON.stringify({ pages: pages.map(({ page, text }) => ({ page, text })) }),
+      }, raw => groundInsurance(raw, pages))
+      if (live) {
+        attempts = 1
+        usage = { inputTokens: live.inputTokens, outputTokens: live.outputTokens, actualModel: publicInferenceModel }
+        await write('start_run', { workflowId, provider: 'openai', model: publicInferenceModel,
+          promptVersion: INSURANCE_PROMPT_VERSION, schemaVersion: INSURANCE_SCHEMA_VERSION })
+        const saved = await write<{ recordId: string }>('succeed', { ...metrics(), ...live.value })
+        return { record: await insuranceRecord(staff, saved.recordId), replay: false }
+      }
+    }
+
     await write('start_run', { workflowId, provider: provider.name, model: provider.model,
       promptVersion: INSURANCE_PROMPT_VERSION, schemaVersion: INSURANCE_SCHEMA_VERSION })
     started = performance.now()

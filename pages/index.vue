@@ -18,9 +18,17 @@ useHead({ title: 'DentAssist AI | Synthetic dental practice copilot demo' })
         :to="demo ? '/demo' : '/login'"
         class="rounded-md bg-teal-700 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-800"
       >
-        {{ demo ? 'Try the demo' : 'Staff sign in' }}
+        {{ demo ? 'Start Demo' : 'Staff sign in' }}
       </NuxtLink>
     </div>
+
+    <p
+      v-if="demo"
+      class="mt-6 max-w-2xl text-sm text-slate-600"
+    >
+      AI processing uses real OpenAI when live mode is available. Simulated output is labeled.
+      The website simulates document storage for security and cost control. The local application integrates Amazon S3.
+    </p>
 
     <section
       class="mt-16 grid gap-4 md:grid-cols-3"
@@ -40,8 +48,7 @@ useHead({ title: 'DentAssist AI | Synthetic dental practice copilot demo' })
           Human review first
         </h2>
         <p class="mt-2 text-sm text-slate-600">
-          Future assisted drafts are reviewed and approved by qualified staff before use.
-          Nothing is automated end to end.
+          Review drafts against the source and save corrections before approving.
         </p>
       </div>
       <div class="rounded-lg border border-slate-200 bg-white p-5">
@@ -49,8 +56,8 @@ useHead({ title: 'DentAssist AI | Synthetic dental practice copilot demo' })
           Fictional data only
         </h2>
         <p class="mt-2 text-sm text-slate-600">
-          Every patient and record is synthetic. This demo is not a clinical product and makes no
-          regulatory compliance claims.
+          Every patient, transcript and insurance PDF is fictional. Use this portfolio demo for
+          exploration only. Keep real patient information and medical decisions out of the demo.
         </p>
       </div>
     </section>

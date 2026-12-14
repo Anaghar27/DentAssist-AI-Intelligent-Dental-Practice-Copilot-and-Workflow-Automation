@@ -67,3 +67,14 @@ it('checks one successful fixture upload and a denied replay without forwarding 
     expect(options.headers).not.toHaveProperty('x-vercel-protection-bypass')
   }
 })
+
+it('the read-only lane checks only the two protected origins, with no writes', async () => {
+  const { checkProtectedStaging } = await import('../../scripts/smoke-hosted-staging.mjs')
+  const request = vi.fn(async () => new Response(null, { status: 401 }))
+  await expect(checkProtectedStaging({
+    ...env,
+    DENTASSIST_STAGING_STAFF_ORIGIN: 'https://staff-fixture.vercel.app',
+    DENTASSIST_STAGING_DEMO_ORIGIN: 'https://demo-fixture.vercel.app',
+  }, request)).resolves.toHaveLength(2)
+  expect(request.mock.calls).toHaveLength(2)
+})

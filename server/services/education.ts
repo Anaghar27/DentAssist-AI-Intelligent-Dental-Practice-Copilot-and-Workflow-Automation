@@ -6,9 +6,15 @@ import { articleContent, educationEdit, educationReview, expectedVersion } from 
 import { requireStaff, scopedDataClient } from '../utils/auth'
 import { defineApiHandler, forbidden, notFound } from '../utils/errors'
 import { readKnowledgeBody } from '../utils/knowledge-body'
+import { readPublicDemoLibrary } from './clinical-writer'
 import { knowledgeDatabaseError } from './knowledge'
 
 export async function publicArticles(event: H3Event, slug: string | null, query: { q?: string, category?: string, offset: number }) {
+  if (useRuntimeConfig(event).public.demoEnabled) {
+    const result = slug === null && query.offset > 0 ? [] : await readPublicDemoLibrary(event, slug, query.q || null, query.category ?? null)
+    if (slug && !result) throw notFound()
+    return result as PublicArticle | PublicArticleSummary[]
+  }
   const client = await scopedDataClient(event)
   const { data, error } = await client.rpc('education_public', {
     article_slug: slug as string, search_text: (query.q || null) as string,

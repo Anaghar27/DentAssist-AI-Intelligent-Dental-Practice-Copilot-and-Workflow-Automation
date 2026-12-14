@@ -9,3 +9,4 @@
 | 4.1 · Security Remediation and Deployment Readiness | Local hardening verified · public release blocked | [Readiness report](../deployment/readiness.md) |
 | 5 · Dental Knowledge and Patient Education | Accepted · 11/11 passed | [Final verification and owner scores](05-final-verification.md) |
 | 6 · Testing, AI Evaluation and Production Security | Accepted · 12/12 passed · public deployment blocked on M7 | [Acceptance matrix and handoff](06.md) |
+| 7 · Cloud Infrastructure, CI/CD and Public Deployment | C1 database foundation verified · protected application deployment pending · hosted AWS excluded | [Preflight and release gates](07.md) |

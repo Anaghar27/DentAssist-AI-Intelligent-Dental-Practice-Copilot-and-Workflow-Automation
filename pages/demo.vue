@@ -7,92 +7,115 @@ const client = useSupabaseClient()
 const { clear, load } = useStaffProfile()
 const host = useTemplateRef('challenge')
 const role = ref<StaffRole>('dentist')
-const busy = ref(false)
-const token = ref('')
+const ready = ref(false)
+const stage = ref<'idle' | 'loading' | 'verifying' | 'opening'>('idle')
+const busy = computed(() => stage.value !== 'idle')
 const error = ref('')
-const challengeLoading = ref(false)
 let loadTimeout: ReturnType<typeof setTimeout> | undefined
 onMounted(async () => {
   if (settings.demoEnabled && await load() === 'ok') await navigateTo('/dashboard')
+  ready.value = true
 })
 let widget: string | undefined
 
 interface Turnstile {
-  render(element: HTMLElement, options: { 'sitekey': string, 'callback': (token: string) => void, 'expired-callback': () => void, 'error-callback': () => void }): string
-  reset(id: string): void
+  render(element: HTMLElement, options: {
+    'sitekey': string
+    'retry': 'never'
+    'refresh-expired': 'never'
+    'refresh-timeout': 'never'
+    'callback': (token: string) => void
+    'expired-callback': () => void
+    'timeout-callback': () => void
+    'error-callback': () => void
+  }): string
   remove(id: string): void
 }
 
 const turnstile = () => (window as Window & { turnstile?: Turnstile }).turnstile
 let currentScript: HTMLScriptElement | undefined
+let attempt = 0
 
 function renderChallenge() {
-  if (!host.value || !turnstile()) return
+  const api = turnstile()
+  if (!host.value || !api) {
+    challengeUnavailable()
+    return
+  }
   clearTimeout(loadTimeout)
-  challengeLoading.value = false
-  widget = turnstile()!.render(host.value, {
+  stage.value = 'verifying'
+  const currentAttempt = attempt
+  function challengeFailed(message: string) {
+    if (attempt !== currentAttempt || stage.value !== 'verifying') return
+    error.value = message
+    stage.value = 'idle'
+  }
+  const options: Parameters<Turnstile['render']>[1] = {
     'sitekey': settings.turnstileSiteKey,
-    'callback': (value) => {
-      error.value = ''
-      token.value = value
+    'retry': 'never',
+    'refresh-expired': 'never',
+    'refresh-timeout': 'never',
+    'callback': (captchaToken) => {
+      if (attempt === currentAttempt && stage.value === 'verifying') void enter(captchaToken)
     },
-    'expired-callback': () => {
-      token.value = ''
-      error.value = 'The challenge expired. Retry the verification.'
-    },
-    'error-callback': () => {
-      token.value = ''
-      error.value = 'The challenge could not complete. Retry the verification.'
-    },
-  })
+    'expired-callback': () => challengeFailed('The verification expired. Try again.'),
+    'timeout-callback': () => challengeFailed('The verification timed out. Try again.'),
+    'error-callback': () => challengeFailed('The verification could not complete. Try again.'),
+  }
+  try {
+    widget = api.render(host.value, options)
+  }
+  catch {
+    challengeFailed('The verification could not load. Try again.')
+  }
 }
 
 function challengeUnavailable() {
   clearTimeout(loadTimeout)
-  challengeLoading.value = false
-  token.value = ''
-  error.value = 'The challenge could not load. Retry the verification.'
+  stage.value = 'idle'
+  error.value = 'The verification could not load. Try again.'
   currentScript?.remove()
 }
 
 function startChallenge() {
-  if (!settings.demoEnabled || !settings.turnstileSiteKey) return
-  clearTimeout(loadTimeout)
-  currentScript?.remove()
+  if (busy.value) return
+  if (!settings.turnstileSiteKey) {
+    error.value = 'Demo verification is unavailable.'
+    return
+  }
+  attempt++
   if (widget !== undefined) turnstile()?.remove(widget)
   widget = undefined
-  token.value = ''
   error.value = ''
-  challengeLoading.value = true
   if (turnstile()) {
     renderChallenge()
     return
   }
+  stage.value = 'loading'
   currentScript = document.createElement('script')
   currentScript.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
   currentScript.async = true
-  currentScript.onload = () => {
-    if (turnstile()) renderChallenge()
-    else challengeUnavailable()
-  }
+  currentScript.onload = renderChallenge
   currentScript.onerror = challengeUnavailable
   loadTimeout = setTimeout(challengeUnavailable, 12_000)
   document.head.append(currentScript)
 }
 
-onMounted(startChallenge)
 onBeforeUnmount(() => {
+  attempt++
   clearTimeout(loadTimeout)
   if (widget !== undefined) turnstile()?.remove(widget)
   currentScript?.remove()
 })
 
-async function enter() {
-  if (busy.value || !token.value) return
-  busy.value = true
-  error.value = ''
+async function enter(captchaToken: string) {
+  stage.value = 'opening'
   try {
-    const { error: failed } = await client.auth.signInAnonymously({ options: { captchaToken: token.value } })
+    const { error: failed } = await client.auth.signInAnonymously({ options: { captchaToken } })
+    if (failed?.code === 'anonymous_provider_disabled' || failed?.code === 'signup_disabled') {
+      throw new Error('Demo sign-in is temporarily closed.')
+    }
+    if (failed?.code === 'captcha_failed') throw new Error('The security check could not be validated. Try again.')
     if (failed) throw new Error('The demo sign-in could not be completed.')
     await clinicalRequest('/api/demo/session', { role: role.value })
     clear()
@@ -101,11 +124,11 @@ async function enter() {
   }
   catch (cause) {
     error.value = cause instanceof Error ? cause.message : 'The demo is unavailable.'
+    if (widget !== undefined) turnstile()?.remove(widget)
+    widget = undefined
   }
   finally {
-    token.value = ''
-    if (widget !== undefined) turnstile()?.reset(widget)
-    busy.value = false
+    stage.value = 'idle'
   }
 }
 </script>
@@ -121,7 +144,7 @@ async function enter() {
     <form
       v-else
       class="space-y-5 rounded-sm border border-slate-200 bg-white p-5 sm:p-6"
-      @submit.prevent="enter"
+      @submit.prevent="startChallenge"
     >
       <p class="text-sm leading-relaxed text-slate-600">
         Explore a staff role in a private 30-minute workspace with fictional patient records.
@@ -130,6 +153,7 @@ async function enter() {
         Staff role
         <select
           v-model="role"
+          :disabled="!ready || busy"
           class="rounded-sm border border-slate-300 bg-white px-3 py-2.5"
         >
           <option
@@ -145,20 +169,12 @@ async function enter() {
       </p>
       <div ref="challenge" />
       <p
-        v-if="challengeLoading"
+        v-if="stage === 'loading' || stage === 'verifying'"
         role="status"
         class="text-sm"
       >
-        Loading verification…
+        {{ stage === 'loading' ? 'Loading verification…' : 'Complete the security check to open the demo.' }}
       </p>
-      <button
-        v-if="error && !busy"
-        type="button"
-        class="text-sm font-medium text-teal-800 underline"
-        @click="startChallenge"
-      >
-        Retry verification
-      </button>
       <p
         v-if="error"
         role="alert"
@@ -169,9 +185,9 @@ async function enter() {
       <button
         type="submit"
         class="rounded-sm bg-teal-800 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-50"
-        :disabled="!token || busy"
+        :disabled="!ready || busy"
       >
-        {{ busy ? 'Opening demo…' : 'Open demo' }}
+        {{ stage === 'opening' ? 'Opening demo…' : busy ? 'Verifying…' : 'Open demo' }}
       </button>
     </form>
   </section>

@@ -1,6 +1,6 @@
 import { open, writeFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
-import { educationTopics, knowledgeTopics } from '../shared/knowledge/catalog'
+import { liveDemoTopics, knowledgeTopics } from '../shared/knowledge/catalog'
 import { embedWithOpenAI } from '../server/providers/knowledge-ai'
 import { readCorpus } from './lib/knowledge-corpus'
 
@@ -16,7 +16,7 @@ async function main() {
   const corpus = await readCorpus()
   const chunks = corpus.texts.filter(source => source.active && source.audience === 'public')
     .flatMap(source => source.chunks.map(chunk => ({ ...chunk, key: source.source_key, digest: source.revisionDigest })))
-  const queries = [...educationTopics.map(topic => ({ topic, content: knowledgeTopics[topic].question })),
+  const queries = [...liveDemoTopics.map(topic => ({ topic, content: knowledgeTopics[topic].question })),
     { topic: 'unsupported', content: unsupported }]
   const input = [...chunks, ...queries].map(item => item.content)
   const bound = input.reduce((sum, value) => sum + Buffer.byteLength(value), 0)

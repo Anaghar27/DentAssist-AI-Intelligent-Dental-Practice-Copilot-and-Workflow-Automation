@@ -9,6 +9,7 @@ import type { InsuranceRecord } from '../../shared/types/insurance'
 import type { Database } from '../../shared/types/database'
 import { clinicalReviewValues } from '../../shared/schemas/review'
 import { insuranceReviewValues } from '../../shared/schemas/insurance'
+import { educationTopics, knowledgeTopics } from '../../shared/knowledge/catalog'
 import { sessionCookieFor } from './helpers/clients'
 
 describe.runIf(process.env.DENTASSIST_TEST_DEMO === '1')('isolated public demo with real local Auth', () => {
@@ -166,6 +167,32 @@ describe.runIf(process.env.DENTASSIST_TEST_DEMO === '1')('isolated public demo w
       await operator.end()
     }
   })
+  it('lists every seeded article and filters each one with its public citations', async () => {
+    assertLoopbackUrl(local.databaseUrl!)
+    const operator = new Pool({ connectionString: local.databaseUrl })
+    try {
+      await operator.query(readFileSync('docs/deployment/sql/demo-library.sql', 'utf8'))
+      const url = inject('demoApiUrl') + '/api/education'
+      const list = await (await fetch(url)).json()
+      expect(list.data).toHaveLength(educationTopics.length)
+      for (const topic of educationTopics) {
+        const summary = { slug: topic, category: topic, title: knowledgeTopics[topic].title }
+        expect(list.data).toContainEqual(expect.objectContaining(summary))
+        expect(await (await fetch(url + '?category=' + topic)).json()).toMatchObject({ data: [summary] })
+        const { data } = await (await fetch(url + '/' + topic)).json()
+        expect(data.content.title).toBe(summary.title)
+        expect(data.citations).toHaveLength(2)
+        for (const citation of data.citations) {
+          expect(citation.url).toBe('https://www.nidcr.nih.gov/health-info/' + topic)
+          expect(data.content.sections[0].paragraphs).toContain(citation.quote)
+        }
+      }
+    }
+    finally {
+      await operator.end()
+    }
+  })
+
   it('admits only fixed public requests, reconciles usage, and falls back after provider failure', async () => {
     assertLoopbackUrl(local.databaseUrl!)
     const operator = new Pool({ connectionString: local.databaseUrl })

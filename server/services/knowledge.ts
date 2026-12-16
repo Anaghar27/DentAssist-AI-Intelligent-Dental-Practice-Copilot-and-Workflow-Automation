@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import { z } from 'zod'
 import { answerModel, type KnowledgeChunk, type Topic } from '../../shared/schemas/knowledge'
-import { knowledgeTopics } from '../../shared/knowledge/catalog'
+import { knowledgeTopics, liveDemoTopics } from '../../shared/knowledge/catalog'
 import { answerWithOpenAI, embedWithOpenAI, KNOWLEDGE_SYSTEM_PROMPT } from '../providers/knowledge-ai'
 import type { StaffContext } from '../utils/auth'
 import { ApiError, badRequest, forbidden } from '../utils/errors'
@@ -25,6 +25,10 @@ const demoFacts: Record<Topic, { path: string, title: string, text: string, id: 
   'dry-mouth': { path: 'dry-mouth', title: 'Dry Mouth', text: 'Dry mouth, also known as xerostomia, occurs when there is too little saliva to keep the mouth moist.', id: 2 },
   'dental-sealants': { path: 'dental-sealants', title: 'Dental Sealants', text: 'Dental sealants are thin coatings placed on the chewing surfaces of back teeth.', id: 3 },
   'fluoride': { path: 'fluoride', title: 'Fluoride & Dental Health', text: 'Fluoride is a mineral that helps prevent tooth decay.', id: 4 },
+  'tooth-decay': { path: 'tooth-decay', title: 'Tooth Decay', text: 'Tooth decay begins when bacteria in dental plaque use sugars and starches to make acids.', id: 5 },
+  'gum-disease': { path: 'gum-disease', title: 'Periodontal (Gum) Disease', text: 'Possible signs of gum disease include red, swollen or bleeding gums.', id: 6 },
+  'diabetes': { path: 'diabetes', title: 'Diabetes and Oral Health', text: 'Diabetes is associated with a higher risk of gum disease.', id: 7 },
+  'oral-cancer': { path: 'oral-cancer', title: 'Oral Cancer', text: 'Tobacco use and heavy alcohol use are risk factors for oral cancer.', id: 8 },
 }
 
 export function demoAnswer(topic: Topic) {
@@ -105,7 +109,7 @@ export async function answerQuestion(event: H3Event, staff: StaffContext, questi
 export async function demoQuestion(event: H3Event, staff: StaffContext, topic: Topic, drafting = false) {
   if (!staff.profile.demo) throw forbidden()
   await consumeResourceQuota(event, staff.profile.id, drafting ? 'education' : 'knowledge', drafting ? 'draft' : 'ask')
-  if (publicInferenceEnabled(event, staff)) {
+  if (liveDemoTopics.some(item => item === topic) && publicInferenceEnabled(event, staff)) {
     const retrieved = await matchPublicKnowledge(event, staff.profile.id, topic).catch(() => [])
     const question = knowledgeTopics[topic].question
     const { chunks } = prepareKnowledgeEvidence(question,

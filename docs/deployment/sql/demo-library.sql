@@ -19,7 +19,19 @@ begin
       'They cover pits and grooves where food and bacteria can collect.'),
     ('fluoride', 'Fluoride and enamel',
       'Fluoride is a mineral that helps prevent tooth decay.',
-      'It helps restore minerals to enamel during the early stages of decay.')
+      'It helps restore minerals to enamel during the early stages of decay.'),
+    ('tooth-decay', 'Tooth decay and cavities',
+      'Tooth decay begins when bacteria in dental plaque use sugars and starches to make acids.',
+      'These acids can remove minerals from tooth enamel. Repeated mineral loss can eventually form a cavity, which is a hole in a tooth. Early decay can sometimes be stopped before a cavity forms.'),
+    ('gum-disease', 'Signs of gum disease',
+      'Gum disease, also called periodontal disease, affects the tissues that hold teeth in place.',
+      'Plaque that is not removed can harden into tartar. Possible signs of gum disease include red, swollen or bleeding gums. In more advanced disease, teeth may become loose.'),
+    ('diabetes', 'Diabetes and oral health',
+      'Diabetes is associated with a higher risk of gum disease.',
+      'Gum disease can be more common and more severe when blood glucose is poorly controlled. Dry mouth is another oral health problem associated with diabetes. Regular dental checkups help identify dental problems.'),
+    ('oral-cancer', 'Oral cancer and risk factors',
+      'Oral cancer can affect the mouth and nearby parts of the throat.',
+      'Tobacco use and heavy alcohol use are risk factors for oral cancer. A routine dental visit can be an opportunity to discuss an oral cancer examination.')
   ) v(topic, title, first_quote, second_quote)
   loop
     select c.id into strict source_chunk
